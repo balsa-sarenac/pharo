@@ -41,25 +41,115 @@ ReChangeManagerPerformChangesTest >> testPerformChanges [
 ]
 
 { #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testPerformChangesAcceptsArray [
+
+	| change1 change2 undoneChange |
+	change1 := self newMockChange name: '1'; yourself.
+	change2 := self newMockChange name: '2'; yourself.
+	manager performChanges: { change1. change2 }.
+
+	undoneChange := manager undoLastRefactoring.
+
+	self assertCollection: undoneChange changes asArray equals: { change2. change1 }.
+	self deny: manager hasUndoableOperations
+]
+
+{ #category : 'tests' }
 ReChangeManagerPerformChangesTest >> testPerformChangesWhenChangesBiggerThanUndoSizeExpectCorrectChangesUndone [
 
-	| changes undoneChanges |
+	| changes undoneChange |
 	changes := self listOfMockChangesWithSize: manager class undoSize + 1.
 	manager performChanges: changes.
 	
-	undoneChanges := manager undoLastRefactoring.
+	undoneChange := manager undoLastRefactoring.
 	
-	self assertCollection: undoneChanges first changes asArray equals: changes reversed asArray
+	self assertCollection: undoneChange changes asArray equals: changes reversed asArray
 ]
 
 { #category : 'tests' }
 ReChangeManagerPerformChangesTest >> testPerformChangesWhenChangesSmallerThanUndoSizeExpectCorrectChangesUndone [
 
-	| changes undoneChanges |
+	| changes undoneChange |
 	changes := self listOfMockChangesWithSize: 5.
 	manager performChanges: changes.
 	
-	undoneChanges := manager undoLastRefactoring.
+	undoneChange := manager undoLastRefactoring.
 	
-	self assertCollection: undoneChanges first changes asArray equals: changes reversed asArray
+	self assertCollection: undoneChange changes asArray equals: changes reversed asArray
+]
+
+{ #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testUndoLastRefactoringIgnoresCodeChangeAnnouncementsDuringUndo [
+
+	| change1 change2 |
+	change1 := manager changeFactory
+		addMethodSource: 'tempUndoTestMethod1 ^ 1'
+		in: ReChangeMock
+		classified: #testing.
+	change2 := manager changeFactory
+		addMethodSource: 'tempUndoTestMethod2 ^ 2'
+		in: ReChangeMock
+		classified: #testing.
+
+	[
+		manager performChanges: { change1 }.
+		manager performChanges: { change2 }.
+		self assert: (ReChangeMock includesSelector: #tempUndoTestMethod1).
+		self assert: (ReChangeMock includesSelector: #tempUndoTestMethod2).
+
+		manager undoLastRefactoring.
+		self assert: (ReChangeMock includesSelector: #tempUndoTestMethod1).
+		self deny: (ReChangeMock includesSelector: #tempUndoTestMethod2).
+		self assert: manager hasUndoableOperations.
+		self assert: manager hasRedoableOperations.
+
+		manager undoLastRefactoring.
+		self deny: (ReChangeMock includesSelector: #tempUndoTestMethod1).
+		self deny: manager hasUndoableOperations
+	] ensure: [
+		#( #tempUndoTestMethod1 #tempUndoTestMethod2 ) do: [ :selector |
+			(ReChangeMock includesSelector: selector) ifTrue: [
+				ReChangeMock removeSelector: selector ] ] ]
+]
+
+{ #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testUndoLastRefactoringMultipleTimesUndoesOneRefactoringAtATime [
+
+	| changes1 changes2 changes3 undone3 undone2 undone1 |
+	changes1 := self listOfMockChangesWithSize: 2.
+	changes2 := self listOfMockChangesWithSize: 3.
+	changes3 := self listOfMockChangesWithSize: 1.
+
+	manager performChanges: changes1.
+	manager performChanges: changes2.
+	manager performChanges: changes3.
+
+	undone3 := manager undoLastRefactoring.
+	self assertCollection: undone3 changes asArray equals: changes3 reversed asArray.
+	self assert: manager hasUndoableOperations.
+	self assert: manager hasRedoableOperations.
+
+	undone2 := manager undoLastRefactoring.
+	self assertCollection: undone2 changes asArray equals: changes2 reversed asArray.
+	self assert: manager hasUndoableOperations.
+
+	undone1 := manager undoLastRefactoring.
+	self assertCollection: undone1 changes asArray equals: changes1 reversed asArray.
+	self deny: manager hasUndoableOperations
+]
+
+{ #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testUndoLastRefactoringWhenEmptySignalsInformativeNotification [
+
+	| notified result |
+	notified := false.
+	[ result := manager undoLastRefactoring ]
+		on: InformativeNotification
+		do: [ :notification |
+			notified := true.
+			notification resume ].
+
+	self assert: notified.
+	self assert: result isNil.
+	self deny: manager hasUndoableOperations
 ]

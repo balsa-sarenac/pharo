@@ -9,12 +9,10 @@ Class {
 	#instVars : [
 		'undo',
 		'redo',
-		'undoPointers',
 		'isPerformingRefactoring',
 		'changeFactory'
 	],
 	#classVars : [
-		'Counter',
 		'Instance',
 		'UndoSize'
 	],
@@ -26,12 +24,6 @@ Class {
 ReChangeManager class >> changeFactory [
 
 	^ self instance changeFactory
-]
-
-{ #category : 'class initialization' }
-ReChangeManager class >> counter [
-
-	^ Counter ifNil: [ Counter := 0 ]
 ]
 
 { #category : 'class initialization' }
@@ -66,13 +58,6 @@ ReChangeManager class >> new [
 	^ self shouldNotImplement
 ]
 
-{ #category : 'actions' }
-ReChangeManager class >> nextCounter [
-
-	Counter := self counter + 1.
-	^ self counter
-]
-
 { #category : 'public' }
 ReChangeManager class >> nuke [
 
@@ -80,12 +65,6 @@ ReChangeManager class >> nuke [
 
 	Instance release.
 	Instance := nil
-]
-
-{ #category : 'actions' }
-ReChangeManager class >> resetCounter [
-
-	Counter := nil
 ]
 
 { #category : 'class initialization' }
@@ -118,11 +97,6 @@ ReChangeManager >> addUndo: aRefactoringChange [
 	redo := OrderedCollection new
 ]
 
-{ #category : 'public access' }
-ReChangeManager >> addUndoPointer: aNumber [
-	undoPointers push: aNumber
-]
-
 { #category : 'change - factory' }
 ReChangeManager >> changeFactory [
 
@@ -132,9 +106,7 @@ ReChangeManager >> changeFactory [
 { #category : 'private' }
 ReChangeManager >> clearUndoRedoList [
 	undo := Stack new.
-	redo := OrderedCollection new.
-	undoPointers := Stack new.
-	self class resetCounter
+	redo := OrderedCollection new
 ]
 
 { #category : 'initialization' }
@@ -175,7 +147,7 @@ ReChangeManager >> ignoreChangesWhile: aBlock [
 	isPerformingRefactoring
 		ifTrue: [ ^ aBlock value ].
 	isPerformingRefactoring := true.
-	aBlock ensure: [ isPerformingRefactoring := false ]
+	^ aBlock ensure: [ isPerformingRefactoring := false ]
 ]
 
 { #category : 'initialization' }
@@ -189,11 +161,6 @@ ReChangeManager >> initialize [
 ]
 
 { #category : 'public access' }
-ReChangeManager >> lastUndoPointer [
-	^ undoPointers pop
-]
-
-{ #category : 'public access' }
 ReChangeManager >> performChanges: aRefactoringChangesList [
 
 	| compositeChange |
@@ -201,16 +168,18 @@ ReChangeManager >> performChanges: aRefactoringChangesList [
 	compositeChange := ReCompositeChange new.
 	compositeChange onSystemEnvironment:
 		aRefactoringChangesList first onSystemEnvironment.
-	compositeChange changes: aRefactoringChangesList.
-	self performCompositeChange: compositeChange
+	compositeChange changes: aRefactoringChangesList asOrderedCollection.
+	^ self performCompositeChange: compositeChange
 ]
 
 { #category : 'public access' }
 ReChangeManager >> performCompositeChange: aCompositeChange [
 
-	self ignoreChangesWhile: [
-		self addUndo: aCompositeChange execute.
-		self addUndoPointer: self class nextCounter ]
+	^ self ignoreChangesWhile: [
+		| undoChange |
+		undoChange := aCompositeChange execute.
+		self addUndo: undoChange.
+		undoChange ]
 ]
 
 { #category : 'public access' }
@@ -220,11 +189,15 @@ ReChangeManager >> redoChange [
 
 { #category : 'public access' }
 ReChangeManager >> redoOperation [
-	redo ifEmpty: [ ^ self ].
-	self ignoreChangesWhile: [
-		| change |
-		change := redo removeLast.
-		undo add: change execute ]
+	redo ifEmpty: [ ^ nil ].
+	^ self ignoreChangesWhile: [
+		| change undoChange |
+		change := redo last.
+		undoChange := change execute.
+		redo removeLast.
+		undo push: undoChange.
+		[ undo size > self class undoSize ] whileTrue: [ undo removeLast ].
+		change ]
 ]
 
 { #category : 'initialization' }
@@ -241,35 +214,31 @@ ReChangeManager >> undoChange [
 
 { #category : 'menu' }
 ReChangeManager >> undoLastRefactoring [
+	"Undo the most recently performed refactoring inside a job and return the undone ReChange (or nil if none).
+	Note: Prior to Pharo 15 this returned a collection of undone changes from the removed undoPointers mechanism; callers relying on that collection return value should use the returned ReChange directly."
 
-	self undoPointers ifNotEmpty: [
-	[ |limit list|
-		list := OrderedCollection new.
-		limit := self lastUndoPointer .
-		1 to: limit do:[ :i | list add: self undoChange ].
-		list do: [ :e | e execute ].
-		^ list
-	 ] asJob
+	| undoneChange |
+	self hasUndoableOperations ifFalse: [
+		InformativeNotification signal: 'There aren''t refactorings to undo.'.
+		^ nil ].
+	[ undoneChange := self undoOperation ] asJob
 		title: 'Refactoring';
-		run]
-	ifEmpty: [ InformativeNotification signal:  'There aren''t refactorings to undo.'  ]
+		run.
+	^ undoneChange
 ]
 
 { #category : 'public access' }
 ReChangeManager >> undoOperation [
 
-	undo ifEmpty: [ ^ self ].
-	self ignoreChangesWhile: [
-		| change |
-		"Retrieve the element at the top"
-		change := self undoChange.
-		redo add: change execute ]
-]
-
-{ #category : 'public access' }
-ReChangeManager >> undoPointers [
-
-	^ undoPointers
+	undo ifEmpty: [ ^ nil ].
+	^ self ignoreChangesWhile: [
+		| change redoChange |
+		"Peek first so the undo stack stays intact if executing the change fails"
+		change := undo top.
+		redoChange := change execute.
+		undo pop.
+		redo add: redoChange.
+		change ]
 ]
 
 { #category : 'updating' }

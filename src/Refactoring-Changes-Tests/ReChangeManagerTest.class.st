@@ -70,6 +70,51 @@ ReChangeManagerTest >> testRedoOperationExecutesTheCorrectChange [
 ]
 
 { #category : 'tests' }
+ReChangeManagerTest >> testRedoOperationFailurePreservesUndoAndRedoStacks [
+
+	| change1 failingRedo |
+	change1 := self newMockChange.
+	failingRedo := ReBlockChangeMock onExecute: [
+		ReBlockChangeMock onExecute: [ Error signal: 'redo failed' ] ].
+
+	manager addUndo: change1.
+	manager addUndo: failingRedo.
+	manager undoOperation.
+
+	self should: [ manager redoOperation ] raise: Error.
+	self assert: manager hasRedoableOperations.
+	self assert: manager undoChange equals: change1
+]
+
+{ #category : 'tests' }
+ReChangeManagerTest >> testRedoOperationWithNonEmptyUndoStackPushesToTop [
+
+	| change1 change2 change3 |
+	change1 := self newMockChange name: '1'; yourself.
+	change2 := self newMockChange name: '2'; yourself.
+	change3 := self newMockChange name: '3'; yourself.
+
+	manager addUndo: change1.
+	manager addUndo: change2.
+	manager addUndo: change3.
+
+	"Undo only the top change (change3), leaving change2 and change1 on the undo stack"
+	manager undoOperation.
+	self assert: manager redoChange equals: change3.
+
+	"Redo change3; it must go back on TOP of undo (above change2), not at the bottom"
+	manager redoOperation.
+	self deny: manager hasRedoableOperations.
+
+	manager undoOperation.
+	self assert: manager redoChange equals: change3.
+	manager undoOperation.
+	self assert: manager redoChange equals: change2.
+	manager undoOperation.
+	self assert: manager redoChange equals: change1
+]
+
+{ #category : 'tests' }
 ReChangeManagerTest >> testRedoingAndUndoingAnOperationExecutesTheCorrectChange [
 
 	| change1 change2 |
@@ -119,6 +164,19 @@ ReChangeManagerTest >> testUndoOperationAddsTheChangeToTheRedoCollectionInTheCor
 	
 	manager undoOperation.
 	self assert: manager redoChange equals: change1
+]
+
+{ #category : 'tests' }
+ReChangeManagerTest >> testUndoOperationFailurePreservesUndoAndRedoStacks [
+
+	| failingUndo |
+	failingUndo := ReBlockChangeMock onExecute: [ Error signal: 'undo failed' ].
+	manager addUndo: failingUndo.
+
+	self should: [ manager undoOperation ] raise: Error.
+	self assert: manager hasUndoableOperations.
+	self deny: manager hasRedoableOperations.
+	self assert: manager undoChange equals: failingUndo
 ]
 
 { #category : 'tests' }
