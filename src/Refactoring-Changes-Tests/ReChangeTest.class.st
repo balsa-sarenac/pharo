@@ -435,6 +435,19 @@ ReChangeTest >> testPerformCompositeChange [
 ]
 
 { #category : 'tests - perform' }
+ReChangeTest >> testPerformCompositeChangeRollsBackOnError [
+
+	changes
+		compile: 'rollbackMethod1 ^ 1' in: self changeMockClass;
+		addChange: (ReBlockChangeMock onExecute: [ Error signal: 'boom' ]).
+
+	self class codeChangeAnnouncer suspendAllWhile: [
+		self should: [ changes execute ] raise: Error ].
+
+	self deny: (self changeMockClass canUnderstand: #rollbackMethod1)
+]
+
+{ #category : 'tests - perform' }
 ReChangeTest >> testPerformRenameClass [
 
 	| change |
@@ -447,6 +460,8 @@ ReChangeTest >> testPerformRenameClass [
 	self assert: (workingEnvironment hasClassNamed: change oldName).
 	self deny: (workingEnvironment hasClassNamed: change newName)
 ]
+
+
 
 { #category : 'tests - perform' }
 ReChangeTest >> testPerformRenameClassInstanceVariable [

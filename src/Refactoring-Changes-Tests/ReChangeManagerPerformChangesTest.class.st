@@ -79,6 +79,62 @@ ReChangeManagerPerformChangesTest >> testPerformChangesWhenChangesSmallerThanUnd
 ]
 
 { #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testPerformCompositeChangeRollsBackOnErrorWithoutAddingUndo [
+
+	| events composite |
+	events := OrderedCollection new.
+	composite := ReCompositeChange new.
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec1.
+		ReBlockChangeMock onExecute: [ events add: #undo1 ] ]).
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec2.
+		ReBlockChangeMock onExecute: [ events add: #undo2 ] ]).
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec3Fail.
+		Error signal: 'boom' ]).
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec4ShouldNotRun ]).
+
+	self should: [ manager performCompositeChange: composite ] raise: Error.
+	self assert: events asArray equals: #( exec1 exec2 exec3Fail undo2 undo1 ).
+	self deny: manager hasUndoableOperations.
+
+	"Verify isPerformingRefactoring was reset so subsequent external changes still clear history"
+	manager addUndo: self newMockChange.
+	manager update: nil.
+	self deny: manager hasUndoableOperations
+]
+
+{ #category : 'tests' }
+ReChangeManagerPerformChangesTest >> testRollbackContinuesAndPreservesOriginalErrorWhenUndoFails [
+
+	| events composite caughtError |
+	events := OrderedCollection new.
+	composite := ReCompositeChange new.
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec1.
+		ReBlockChangeMock onExecute: [ events add: #undo1 ] ]).
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec2.
+		ReBlockChangeMock onExecute: [
+			events add: #undo2Fail.
+			Error signal: 'rollback failure' ] ]).
+	composite addChange: (ReBlockChangeMock onExecute: [
+		events add: #exec3Fail.
+		Error signal: 'original failure' ]).
+
+	[ manager performCompositeChange: composite ]
+		on: Error
+		do: [ :err | caughtError := err ].
+
+	self assert: caughtError isNotNil.
+	self assert: caughtError messageText equals: 'original failure'.
+	self assert: events asArray equals: #( exec1 exec2 exec3Fail undo2Fail undo1 ).
+	self deny: manager hasUndoableOperations
+]
+
+{ #category : 'tests' }
 ReChangeManagerPerformChangesTest >> testUndoLastRefactoringIgnoresCodeChangeAnnouncementsDuringUndo [
 
 	| change1 change2 |

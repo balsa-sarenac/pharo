@@ -153,7 +153,13 @@ ReCompositeChange >> defineClass: definition [
 ReCompositeChange >> executeNotifying: aBlock [
 
 	| undos undo |
-	undos := changes collect: [ :each | each executeNotifying: aBlock ].
+	undos := OrderedCollection new: changes size.
+	[
+		changes do: [ :each |
+			undos add: (each executeNotifying: aBlock) ]
+	] on: Error do: [ :error |
+		self rollbackChanges: undos.
+		error pass ].
 	undo := self copy.
 	undo changes: undos reversed.
 	^ undo
@@ -293,6 +299,15 @@ ReCompositeChange >> renameInstanceVariable: oldNameLocal to: newNameLocal in: a
 			   renameInstanceVariable: oldNameLocal
 			   to: newNameLocal
 			   in: aClass)
+]
+
+{ #category : 'private' }
+ReCompositeChange >> rollbackChanges: aCollectionOfUndoChanges [
+	"Best-effort rollback of already-applied changes in reverse order.
+	Ignore secondary rollback errors so earlier changes are still reverted and the original error is preserved."
+
+	aCollectionOfUndoChanges reverseDo: [ :each |
+		[ each execute ] on: Error do: [ :rollbackError | ] ]
 ]
 
 { #category : 'accessing' }
