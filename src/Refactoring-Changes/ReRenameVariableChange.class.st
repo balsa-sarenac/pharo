@@ -104,14 +104,23 @@ ReRenameVariableChange >> displayClassName [
 { #category : 'private' }
 ReRenameVariableChange >> executeNotifying: aBlock [
 
-	| undo |
-	self addNewVariable.
-	self copyOldValuesToNewVariable.
-	undo := super executeNotifying: aBlock.
-	undo
-		oldName: newName;
-		newName: oldName.
-	self removeOldVariable.
+	| addedVariableUndo undo |
+	addedVariableUndo := self addNewVariable.
+	[
+		self copyOldValuesToNewVariable.
+		undo := super executeNotifying: aBlock.
+		undo
+			oldName: newName;
+			newName: oldName
+	] on: Error do: [ :error |
+		addedVariableUndo ifNotNil: [
+			[ addedVariableUndo execute ] on: Error do: [ :rollbackError | ] ].
+		error pass ].
+	[ self removeOldVariable ] on: Error do: [ :error |
+		self rollbackChanges: undo changes reversed.
+		addedVariableUndo ifNotNil: [
+			[ addedVariableUndo execute ] on: Error do: [ :rollbackError | ] ].
+		error pass ].
 	^ undo
 ]
 

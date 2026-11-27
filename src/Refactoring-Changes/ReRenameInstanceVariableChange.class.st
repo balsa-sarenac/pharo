@@ -12,7 +12,8 @@ Class {
 ReRenameInstanceVariableChange >> addNewVariable [
 
 	(self changeClass allInstVarNames includes: newName)
-		ifFalse: [ (changeFactory addInstanceVariable: newName to: self changeClass) execute ]
+		ifTrue: [ ^ nil ].
+	^ (changeFactory addInstanceVariable: newName to: self changeClass) execute
 ]
 
 { #category : 'private' }

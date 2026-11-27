@@ -461,7 +461,42 @@ ReChangeTest >> testPerformRenameClass [
 	self deny: (workingEnvironment hasClassNamed: change newName)
 ]
 
+{ #category : 'tests - perform' }
+ReChangeTest >> testPerformRenameClassRollsBackOnError [
 
+	| renameChange originalSource |
+	originalSource := (self changeMockClass >> #one) sourceCode.
+	renameChange := changeFactory
+		renameClass: self changeMockClass
+		to: self changeMockClass name , 'RollbackPlus'.
+	renameChange
+		compile: 'one ^ 99' in: self changeMockClass;
+		addChange: (ReBlockChangeMock onExecute: [ Error signal: 'rename failure' ]).
+
+	self class codeChangeAnnouncer suspendAllWhile: [
+		self should: [ renameChange execute ] raise: Error ].
+
+	self assert: (workingEnvironment hasClassNamed: renameChange oldName).
+	self deny: (workingEnvironment hasClassNamed: renameChange newName).
+	self assert: (self changeMockClass >> #one) sourceCode equals: originalSource
+]
+
+{ #category : 'tests - perform' }
+ReChangeTest >> testPerformRenameInstanceVariableRollsBackOnError [
+
+	| renameChange |
+	renameChange := changeFactory
+		renameInstanceVariable: 'instVar'
+		to: 'instVarRollbackPlus'
+		in: self changeMockClass.
+	renameChange addChange: (ReBlockChangeMock onExecute: [ Error signal: 'rename instVar failure' ]).
+
+	self class codeChangeAnnouncer suspendAllWhile: [
+		self should: [ renameChange execute ] raise: Error ].
+
+	self assert: (self changeMockClass instVarNames includes: 'instVar').
+	self deny: (self changeMockClass instVarNames includes: 'instVarRollbackPlus')
+]
 
 { #category : 'tests - perform' }
 ReChangeTest >> testPerformRenameClassInstanceVariable [

@@ -10,8 +10,10 @@ Class {
 
 { #category : 'private' }
 ReRenameClassVariableChange >> addNewVariable [
-	(changeFactory addClassVariable: newName to: self changeClass)
-		execute
+
+	(self changeClass classVarNames includes: newName asSymbol)
+		ifTrue: [ ^ nil ].
+	^ (changeFactory addClassVariable: newName to: self changeClass) execute
 ]
 
 { #category : 'private' }

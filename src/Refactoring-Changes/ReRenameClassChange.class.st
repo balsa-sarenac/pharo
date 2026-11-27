@@ -56,14 +56,19 @@ ReRenameClassChange >> executeNotifying: aBlock [
 
 	| undos |
 	self changeClass rename: newName.
-	undos := changes collect: [ :each |
-		(each renameChangesForClass: oldName asSymbol to: newName asSymbol)
-			executeNotifying: aBlock ].
-	"Cleanup of undeclared registry because during the renaming process the old class was registered as 
-	undeclared, now that we updated all references we can safely remove undeclared entry."
-	self changeClass undeclaredRegistry removeKey: oldName asSymbol ifAbsent: [ ].
+	undos := OrderedCollection new: changes size.
+	[
+		changes do: [ :each |
+			undos add: ((each renameChangesForClass: oldName asSymbol to: newName asSymbol)
+				executeNotifying: aBlock) ].
+		"Cleanup of undeclared registry because during the renaming process the old class was registered as 
+		undeclared, now that we updated all references we can safely remove undeclared entry."
+		self changeClass undeclaredRegistry removeKey: oldName asSymbol ifAbsent: [ ]
+	] on: Error do: [ :error |
+		self rollbackRenameWithUndos: undos.
+		error pass ].
 	^ self copy
-		changes: undos reverse;
+		changes: undos reversed;
 		rename: newName to: oldName;
 		yourself
 ]
@@ -124,6 +129,20 @@ ReRenameClassChange >> renameChangesForClass: oldClassName to: newClassName [
 	oldName asSymbol = oldClassName ifTrue: [
 		change rename: newClassName to: newName ].
 	^ change
+]
+
+{ #category : 'private' }
+ReRenameClassChange >> rollbackRenameWithUndos: aCollectionOfUndoChanges [
+	"Best-effort rollback: rename the class back first, then revert each already-applied change rewritten back to oldName."
+
+	[ self changeClass rename: oldName ] on: Error do: [ :rollbackError | ].
+	aCollectionOfUndoChanges reverseDo: [ :each |
+		[ (each renameChangesForClass: newName asSymbol to: oldName asSymbol) execute ]
+			on: Error
+			do: [ :rollbackError | ] ].
+	[ self changeClass undeclaredRegistry removeKey: newName asSymbol ifAbsent: [ ] ]
+		on: Error
+		do: [ :rollbackError | ]
 ]
 
 { #category : 'accessing' }
