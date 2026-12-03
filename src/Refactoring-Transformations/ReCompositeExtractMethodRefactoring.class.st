@@ -110,6 +110,7 @@ ReCompositeExtractMethodRefactoring >> applicabilityPreconditions [
 	^ {
 		  self preconditionParsableSubtree.
 		  self preconditionNotInCascadedMessage.
+		  self preconditionNotAssignmentTarget.
 		  self preconditionTemporariesAreNotReadBeforeWritten.
 		  self preconditionOneAssignmentMaximum.
 		  self preconditionAssignmentsNotReadBeforeWritten.
@@ -393,6 +394,12 @@ ReCompositeExtractMethodRefactoring >> preconditionNoOverrides [
 	^ ReUpToRootDoesNotDefinesMethod new
 		  class: class;
 		  selector: newSelector
+]
+
+{ #category : 'preconditions' }
+ReCompositeExtractMethodRefactoring >> preconditionNotAssignmentTarget [
+
+	^ ReNotAssignmentTargetCondition new subtree: subtree
 ]
 
 { #category : 'preconditions' }
