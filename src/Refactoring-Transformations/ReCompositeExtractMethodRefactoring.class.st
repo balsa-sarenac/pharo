@@ -109,8 +109,6 @@ ReCompositeExtractMethodRefactoring >> applicabilityPreconditions [
 
 	^ {
 		  self preconditionParsableSubtree.
-		  self preconditionNotInCascadedMessage.
-		  self preconditionNotAssignmentTarget.
 		  self preconditionTemporariesAreNotReadBeforeWritten.
 		  self preconditionOneAssignmentMaximum.
 		  self preconditionAssignmentsNotReadBeforeWritten.
@@ -397,18 +395,6 @@ ReCompositeExtractMethodRefactoring >> preconditionNoOverrides [
 ]
 
 { #category : 'preconditions' }
-ReCompositeExtractMethodRefactoring >> preconditionNotAssignmentTarget [
-
-	^ ReNotAssignmentTargetCondition new subtree: subtree
-]
-
-{ #category : 'preconditions' }
-ReCompositeExtractMethodRefactoring >> preconditionNotInCascadedMessage [
-
-	^ ReNotInCascadedMessageCondition new subtree: subtree
-]
-
-{ #category : 'preconditions' }
 ReCompositeExtractMethodRefactoring >> preconditionOneAssignmentMaximum [
 	"When we have one assignment to temp or arg we don't need to worry about other references,
 	since we can return newly assigned value from the extracted method and preserve behavior.
@@ -447,11 +433,12 @@ ReCompositeExtractMethodRefactoring >> prepareForExecution [
 
 	sourceCode ifNil: [ sourceCode := self getSourceFromInterval ].
 	subtree := self calculateSubtree.
-	subtree ifNotNil: [  
-		temporaries := self calculateTemporaries.
-		assignments := self calculateAssignments.
-		arguments := self calculateArguments.
-		needsReturn := self calculateIfReturnIsNeededInCaller]
+	subtree ifNil: [ "reported by preconditionParsableSubtree" ^ self ].
+	self validateSelectedNode.
+	temporaries := self calculateTemporaries.
+	assignments := self calculateAssignments.
+	arguments := self calculateArguments.
+	needsReturn := self calculateIfReturnIsNeededInCaller
 ]
 
 { #category : 'accessing' }
@@ -466,6 +453,19 @@ ReCompositeExtractMethodRefactoring >> selectorStartingFrom: aString argumentsSi
 	str := aString.
 	aNumber timesRepeat: [ str := str, '_:' ].
 	^ str asSymbol		
+]
+
+{ #category : 'transforming' }
+ReCompositeExtractMethodRefactoring >> validateSelectedNode [
+	"Reject selections that are a valid subtree but not a node that can be moved into its own method."
+
+	| parent |
+	parent := subtree parent.
+	parent ifNil: [ ^ self ].
+	parent isCascade ifTrue: [
+		self refactoringError: 'Cannot extract code in a cascaded message.' ].
+	(parent isAssignment and: [ parent variable == subtree ]) ifTrue: [
+		self refactoringError: 'Cannot extract the left hand side of an assignment.' ]
 ]
 
 { #category : 'querying' }

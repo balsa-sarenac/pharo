@@ -319,6 +319,23 @@ self
 ]
 
 { #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractFirstMessageOfCascadeExpectFailure [
+
+	| transformation |
+	transformation := self 
+extractSource: 'instVar foo' 
+fromSource: 'm 
+		instVar foo; bar'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractLeftSideOfAssignmentExpectFailure [
 	"Regression test for https://github.com/pharo-project/pharo/issues/16882"
 
@@ -330,6 +347,8 @@ fromSource: 'm
 		^ instVar'
 withNewSelector: #extractedMethod.
 
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
 	self should: [ transformation generateChanges ]
 		raise: RBRefactoringError.
 	self deny: (class directlyDefinesMethod: #extractedMethod)
