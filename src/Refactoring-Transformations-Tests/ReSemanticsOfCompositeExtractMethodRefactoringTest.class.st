@@ -319,6 +319,66 @@ self
 ]
 
 { #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractFirstMessageOfCascadeExpectFailure [
+
+	| transformation |
+	transformation := self 
+extractSource: 'instVar foo' 
+fromSource: 'm 
+		instVar foo; bar'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractLeftSideOfAssignmentExpectFailure [
+	"Regression test for https://github.com/pharo-project/pharo/issues/16882"
+
+	| transformation |
+	transformation := self 
+extractSource: 'instVar' 
+fromSource: 'm 
+		instVar := ByteArray new: 16.
+		^ instVar'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractRightSideOfAssignmentExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: 'ByteArray new: 16' 
+fromSource: 'm 
+		instVar := ByteArray new: 16.
+		^ instVar'
+withNewSelector: #extractedMethod.
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					^ ByteArray new: 16').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				instVar := self extractedMethod.
+				^ instVar')
+]
+
+{ #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractedCodeHasMoreThanOneExitPointExpectFailure [
 
 	| transformation |
