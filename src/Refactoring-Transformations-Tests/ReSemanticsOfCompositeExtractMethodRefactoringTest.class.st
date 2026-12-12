@@ -270,6 +270,61 @@ withNewSelector: #extractedMethod.
 				instVar := self extractedMethod')
 ]
 
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractLiteralArrayElementExpectFailure [
+	"Regression test for https://github.com/pharo-project/pharo/issues/16173"
+
+	| transformation |
+	transformation := self 
+extractSource: '#x' 
+fromSource: 'm 
+		^ #( #x )'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractNestedLiteralArrayExpectFailure [
+
+	| transformation |
+	transformation := self 
+extractSource: '#( 2 )' 
+fromSource: 'm 
+		^ #( 1 #( 2 ) )'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractWholeLiteralArrayExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: '#( #x )' 
+fromSource: 'm 
+		^ #( #x )'
+withNewSelector: #extractedMethod.
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					^ #( #x )').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				^ self extractedMethod')
+]
+
 { #category : 'tests' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSequenceEndingWithReturnExpectExtracted [
 

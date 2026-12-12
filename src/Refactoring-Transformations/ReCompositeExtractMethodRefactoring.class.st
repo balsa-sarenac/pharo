@@ -440,11 +440,12 @@ ReCompositeExtractMethodRefactoring >> prepareForExecution [
 
 	sourceCode ifNil: [ sourceCode := self getSourceFromInterval ].
 	subtree := self calculateSubtree.
-	subtree ifNotNil: [  
-		temporaries := self calculateTemporaries.
-		assignments := self calculateAssignments.
-		arguments := self calculateArguments.
-		needsReturn := self calculateIfReturnIsNeededInCaller]
+	subtree ifNil: [ "reported by preconditionParsableSubtree" ^ self ].
+	self validateSelectedNode.
+	temporaries := self calculateTemporaries.
+	assignments := self calculateAssignments.
+	arguments := self calculateArguments.
+	needsReturn := self calculateIfReturnIsNeededInCaller
 ]
 
 { #category : 'accessing' }
@@ -459,6 +460,17 @@ ReCompositeExtractMethodRefactoring >> selectorStartingFrom: aString argumentsSi
 	str := aString.
 	aNumber timesRepeat: [ str := str, '_:' ].
 	^ str asSymbol		
+]
+
+{ #category : 'transforming' }
+ReCompositeExtractMethodRefactoring >> validateSelectedNode [
+	"Reject selections that are a valid subtree but not a node that can be moved into its own method."
+
+	| parent |
+	parent := subtree parent.
+	parent ifNil: [ ^ self ].
+	parent isLiteralArray ifTrue: [
+		self refactoringError: 'Cannot extract an element of a literal array.' ]
 ]
 
 { #category : 'querying' }
