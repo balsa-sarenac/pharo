@@ -440,7 +440,7 @@ ReCompositeExtractMethodRefactoring >> prepareForExecution [
 
 	sourceCode ifNil: [ sourceCode := self getSourceFromInterval ].
 	subtree := self calculateSubtree.
-	subtree ifNil: [ "reported by preconditionParsableSubtree" ^ self ].
+	subtree ifNil: [ ^ self ].
 	self validateSelectedNode.
 	temporaries := self calculateTemporaries.
 	assignments := self calculateAssignments.
@@ -464,7 +464,6 @@ ReCompositeExtractMethodRefactoring >> selectorStartingFrom: aString argumentsSi
 
 { #category : 'transforming' }
 ReCompositeExtractMethodRefactoring >> validateSelectedNode [
-	"Reject selections that are a valid subtree but not a node that can be moved into its own method."
 
 	| parent |
 	parent := subtree parent.

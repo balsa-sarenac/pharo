@@ -272,7 +272,6 @@ withNewSelector: #extractedMethod.
 
 { #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractLiteralArrayElementExpectFailure [
-	"Regression test for https://github.com/pharo-project/pharo/issues/16173"
 
 	| transformation |
 	transformation := self 
