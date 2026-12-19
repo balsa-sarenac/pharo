@@ -257,6 +257,7 @@ ReCompositeExtractMethodRefactoring >> checkPreconditions [
 
 { #category : 'transforming' }
 ReCompositeExtractMethodRefactoring >> checkSuperIsNotExtractedAsReceiver [
+
 	| parent |
 	subtree isSuperVariable ifFalse: [ ^ self ].
 	parent := subtree parent.
