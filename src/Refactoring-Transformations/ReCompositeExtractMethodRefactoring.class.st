@@ -257,10 +257,6 @@ ReCompositeExtractMethodRefactoring >> checkPreconditions [
 
 { #category : 'transforming' }
 ReCompositeExtractMethodRefactoring >> checkSuperIsNotExtractedAsReceiver [
-	"Extracting a lone super that receives a message would replace it with self extractedMethod,
-	turning the super send into a normal send (a loop when the method overrides itself).
-	See https://github.com/pharo-project/pharo/issues/16174"
-
 	| parent |
 	subtree isSuperVariable ifFalse: [ ^ self ].
 	parent := subtree parent.

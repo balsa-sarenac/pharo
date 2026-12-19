@@ -298,7 +298,6 @@ self
 
 { #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperReceiverExpectFailure [
-	"Regression test for https://github.com/pharo-project/pharo/issues/16174"
 
 	| transformation |
 	transformation := self 
