@@ -186,6 +186,162 @@ self
 		equals: (self parseMethod: 'm self extractedMethod')
 ]
 
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockAssigningTempUsedOutsideExpectFailure [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ :e | a := e ]' 
+fromSource: 'm 
+		| a |
+		instVar do: [ :e | a := e ].
+		^ a'
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockInLoopBodyReadingTempAssignedInLoopConditionExpectWarning [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ a ]' 
+fromSource: 'm 
+		| a |
+		a := 0.
+		[ a := a + 1. a < 3 ] whileTrue: [ instVar add: [ a ] ].
+		^ a'
+withNewSelector: #extractedMethod:.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringWarning
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockReadingTempAssignedAfterItExpectWarning [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ a < instVar ]' 
+fromSource: 'm 
+		| a |
+		a := 0.
+		[ a < instVar ] whileTrue: [ a := a + 1 ].
+		^ a'
+withNewSelector: #extractedMethod:.
+
+	self
+		should: [ transformation generateChanges ]
+		raise: RBRefactoringWarning
+		withExceptionDo: [ :warning |
+			self assert: (warning messageText includesSubstring: 'the value the variable a has') ]
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockReadingTempAssignedBeforeItExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ :e | e + a ]' 
+fromSource: 'm 
+		| a |
+		a := instVar.
+		^ instVar2 collect: [ :e | e + a ]'
+withNewSelector: #extractedMethod:.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod:)
+		equals: (self parseMethod: 'extractedMethod: a 
+					^ [ :e | e + a ]').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				a := instVar.
+				^ instVar2 collect: (self extractedMethod: a)')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockReadingTempAssignedInEarlierConditionalExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ :e | e + a ]' 
+fromSource: 'm 
+		| a |
+		a := 1.
+		instVar ifTrue: [ a := 2 ].
+		^ instVar2 collect: [ :e | e + a ]'
+withNewSelector: #extractedMethod:.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod:)
+		equals: (self parseMethod: 'extractedMethod: a 
+					^ [ :e | e + a ]').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				a := 1.
+				instVar ifTrue: [ a := 2 ].
+				^ instVar2 collect: (self extractedMethod: a)')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockReadingTempAssignedInEarlierLoopExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ a ]' 
+fromSource: 'm 
+		| a |
+		1 to: 3 do: [ :i | a := i ].
+		^ [ a ]'
+withNewSelector: #extractedMethod:.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod:)
+		equals: (self parseMethod: 'extractedMethod: a 
+					^ [ a ]').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				1 to: 3 do: [ :i | a := i ].
+				^ self extractedMethod: a')
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractBlockReadingTempAssignedInSameLoopExpectWarning [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ a ]' 
+fromSource: 'm 
+		| a blocks |
+		blocks := OrderedCollection new.
+		1 to: 3 do: [ :i |
+			a := i.
+			blocks add: [ a ] ].
+		^ blocks'
+withNewSelector: #extractedMethod:.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringWarning
+]
+
 { #category : 'tests' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractClass [
 
@@ -333,6 +489,51 @@ withNewSelector: #extractedMethod.
 		assert: (class parseTreeForSelector: #m)
 		equals: (self parseMethod: 'm
 				instVar := self extractedMethod')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractMessageWithBlockAssigningTempUsedOutsideExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: 'instVar do: [ :e | a := e ]' 
+fromSource: 'm 
+		| a |
+		instVar do: [ :e | a := e ].
+		^ a'
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					| a |
+					instVar do: [ :e | a := e ].
+					^ a').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				a := self extractedMethod.
+				^ a')
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractRecursiveBlockExpectWarning [
+
+	| transformation |
+	transformation := self 
+extractSource: '[ :n | n < 2 ifTrue: [ 1 ] ifFalse: [ n * (fact value: n - 1) ] ]' 
+fromSource: 'm 
+		| fact |
+		fact := [ :n | n < 2 ifTrue: [ 1 ] ifFalse: [ n * (fact value: n - 1) ] ].
+		^ fact value: 5'
+withNewSelector: #extractedMethod:.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringWarning
 ]
 
 { #category : 'tests' }

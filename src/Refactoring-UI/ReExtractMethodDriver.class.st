@@ -29,7 +29,7 @@ ReExtractMethodDriver >> breakingChoices [
 	| items |
 	items := OrderedCollection new.
 	
-	(notOverride check and: sameExitPoint check) ifFalse: [
+	refactoring failedBreakingChangePreconditions ifNotEmpty: [
 			items add: (ReExtractMethodChoice new
 					 driver: self;
 					 yourself) ].
