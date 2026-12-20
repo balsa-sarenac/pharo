@@ -27,9 +27,7 @@ SycNewExtractMethodCommand >> executeRefactoring [
 	driver := ReExtractMethodDriver new
 							scopes: refactoringScopes;
 							model: model;
-							extract: (self method sourceCode
-										copyFrom: selectedInterval first
-										to: selectedInterval last)
+							extractInterval: selectedInterval
 							   from: self method
 							   in: self method origin.
 	driver runRefactoring

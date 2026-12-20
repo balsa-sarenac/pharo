@@ -95,6 +95,34 @@ fromSource: 'testSomething
 ]
 
 { #category : 'tests' }
+ReSemanticsOfExtractSetUpMethodRefactoringTest >> testExtractSetUpWhenTemporaryDeclarationSelectedAndReferencedOutsideOfSelectionExpectExtractedAndTurnedIntoInstVar [
+
+		| refactoring |
+	refactoring := self 
+extractSource: '| temp |
+		temp := self localSetUp' 
+fromSource: 'testSomething
+		| temp |
+		temp := self localSetUp.
+		self assert: temp > 1'.
+
+	refactoring generateChanges.
+	
+	self 
+		assert: (class parseTreeForSelector: #setUp)
+		equals: (self parseMethod: 'setUp
+					super setUp.
+					temp := self localSetUp').
+		
+	self 
+		assert: (class parseTreeForSelector: #testSomething)
+		equals: (self parseMethod: 'testSomething
+		self assert: temp > 1').
+
+	self assert: (class directlyDefinesInstanceVariable: 'temp')
+]
+
+{ #category : 'tests' }
 ReSemanticsOfExtractSetUpMethodRefactoringTest >> testExtractSetUpWhenTemporaryReferencedOutsideOfSelectionExpectExtractedAndTurnedInstoInstVar [
 
 		| refactoring |
