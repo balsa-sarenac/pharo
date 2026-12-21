@@ -319,6 +319,31 @@ self
 ]
 
 { #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractToSelectorDefinedInSubclassExpectWarning [
+
+	| transformation |
+	model defineClass: [ :aBuilder |
+		aBuilder
+			superclass: class;
+			name: #ReSubclassForTesting;
+			package: 'Refactoring-DataForTesting' ].
+	model defineClass: [ :aBuilder |
+		aBuilder
+			superclass: (model classNamed: #ReSubclassForTesting);
+			name: #ReSubSubclassForTesting;
+			package: 'Refactoring-DataForTesting' ].
+	(model classNamed: #ReSubSubclassForTesting) compile: 'calculate ^ 0' classified: '#test data'.
+	transformation := self
+		                  extractSource: 'instVar + 1'
+		                  fromSource: 'm ^ instVar + 1'
+		                  withNewSelector: #calculate.
+
+	self should: [ transformation generateChanges ] raise: RBRefactoringWarning.
+	self assert: (transformation failedBreakingChangePreconditions anySatisfy: [ :each |
+			 each class = ReSubclassesDontDefineMethodCondition ])
+]
+
+{ #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractedCodeHasMoreThanOneExitPointExpectFailure [
 
 	| transformation |
