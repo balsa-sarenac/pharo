@@ -17,7 +17,8 @@ Class {
 		'parameters',
 		'needsReturn',
 		'parameterMap',
-		'newExtractedSelector'
+		'newExtractedSelector',
+		'selectionContainsReturn'
 	],
 	#category : 'Refactoring-Transformations',
 	#package : 'Refactoring-Transformations'
@@ -71,6 +72,17 @@ RBExtractMethodRefactoring >> applicabilityPreconditions [
 			   true ]) }
 ]
 
+{ #category : 'preconditions' }
+RBExtractMethodRefactoring >> breakingChangePreconditions [
+
+	^ { (RBCondition
+		   withBlock: [
+			   selectionContainsReturn not or: [
+				   (modifiedParseTree isLast: self placeholderStatement) or: [ self placeholderNode parent isReturn ] ] ]
+		   errorString:
+		   'The selected code may return from the method. After extraction such a return only leaves the new method, so the rest of the original method may run where it did not before. Proceed anyway?') }
+]
+
 { #category : 'transforming' }
 RBExtractMethodRefactoring >> checkAssignments: variableNames [
 	| node outsideVars removeAssigned |
@@ -94,14 +106,15 @@ RBExtractMethodRefactoring >> checkAssignments: variableNames [
 { #category : 'transforming' }
 RBExtractMethodRefactoring >> checkReturn [
 
+	| placeholder |
 	needsReturn := self placeholderNode isUsedAsReturnValue.
-	extractedParseTree containsReturn ifFalse: [^self].
-	extractedParseTree lastIsReturn ifTrue: [^self].
-	"Since we have a return that is not last in the extracted tree,
-	extraction is only possible if the modified method's last statement is being extracted"
-	(modifiedParseTree isLast: self placeholderNode)
-		ifFalse:
-			[self refactoringError: 'Couldn''t extract code since it contains a return.'].
+	extractedParseTree containsReturn ifFalse: [ ^ self ].
+	placeholder := self placeholderNode.
+	extractedParseTree lastIsReturn ifTrue: [
+		(placeholder parent isSequence and: [ placeholder parent isLast: placeholder ])
+			ifTrue: [ placeholder asReturn ].
+		^ self ].
+	(modifiedParseTree isLast: placeholder) ifFalse: [ ^ self ].
 	self checkSelfReturns
 ]
 
@@ -427,9 +440,20 @@ RBExtractMethodRefactoring >> placeholderNode [
 ]
 
 { #category : 'transforming' }
+RBExtractMethodRefactoring >> placeholderStatement [
+
+	| node |
+	node := self placeholderNode.
+	^ node parent isReturn
+		  ifTrue: [ node parent ]
+		  ifFalse: [ node ]
+]
+
+{ #category : 'transforming' }
 RBExtractMethodRefactoring >> prepareForExecution [ 
 
 	self extractMethod.
+	selectionContainsReturn := extractedParseTree containsReturn.
 	self checkTemporaries.
 ]
 

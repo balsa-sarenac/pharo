@@ -191,6 +191,83 @@ RBExtractMethodRefactoringTest >> testInvalidIntervalShouldRaiseError [
 ]
 
 { #category : 'tests' }
+RBExtractMethodRefactoringTest >> testModelExtractMethodWithAllBranchesReturningBeforeOtherStatementsExpectWarning [
+
+	| class refactoring source |
+	model := RBNamespace new.
+	class := model classNamed: self class name.
+	source := 'foo self isNil ifTrue: [ ^ 0 ] ifFalse: [ ^ 1 ]. self bar'.
+	class compile: source classified: #( #accessing ).
+	refactoring := RBExtractMethodRefactoring
+		               model: model
+		               extract: (5 to: (source indexOf: $.) - 1)
+		               from: #foo
+		               in: class.
+	self setupMethodNameFor: refactoring toReturn: #foobar.
+
+	self should: [ refactoring generateChanges ] raise: RBRefactoringWarning
+]
+
+{ #category : 'tests' }
+RBExtractMethodRefactoringTest >> testModelExtractMethodWithGuardClauseExpectWarning [
+
+	| class refactoring source |
+	model := RBNamespace new.
+	class := model classNamed: self class name.
+	source := 'foo self isNil ifTrue: [ ^ 0 ]. ^ 1'.
+	class compile: source classified: #( #accessing ).
+	refactoring := RBExtractMethodRefactoring
+		               model: model
+		               extract: (5 to: (source indexOf: $.) - 1)
+		               from: #foo
+		               in: class.
+	self setupMethodNameFor: refactoring toReturn: #foobar.
+
+	self should: [ refactoring generateChanges ] raise: RBRefactoringWarning.
+
+	refactoring := RBExtractMethodRefactoring
+		               model: model
+		               extract: (5 to: (source indexOf: $.) - 1)
+		               from: #foo
+		               in: class.
+	self setupMethodNameFor: refactoring toReturn: #foobar.
+	[ refactoring generateChanges ]
+		on: RBRefactoringWarning
+		do: [ :warning | warning resume: true ].
+
+	self
+		assert: (class parseTreeForSelector: #foo)
+		equals: (self parseMethod: 'foo self foobar. ^ 1').
+	self
+		assert: (class parseTreeForSelector: #foobar)
+		equals: (self parseMethod: 'foobar self isNil ifTrue: [ ^ 0 ]')
+]
+
+{ #category : 'tests' }
+RBExtractMethodRefactoringTest >> testModelExtractMethodWithReturnsInAllBranchesExpectReturnKept [
+
+	| class refactoring source |
+	model := RBNamespace new.
+	class := model classNamed: self class name.
+	source := 'foo self isNil ifTrue: [ ^ 0 ] ifFalse: [ ^ 1 ]'.
+	class compile: source classified: #( #accessing ).
+	refactoring := RBExtractMethodRefactoring
+		               model: model
+		               extract: (5 to: source size)
+		               from: #foo
+		               in: class.
+	self setupMethodNameFor: refactoring toReturn: #foobar.
+	self executeRefactoring: refactoring.
+
+	self
+		assert: (class parseTreeForSelector: #foo)
+		equals: (self parseMethod: 'foo ^ self foobar').
+	self
+		assert: (class parseTreeForSelector: #foobar)
+		equals: (self parseMethod: 'foobar self isNil ifTrue: [ ^ 0 ] ifFalse: [ ^ 1 ]')
+]
+
+{ #category : 'tests' }
 RBExtractMethodRefactoringTest >> testModelExtractMethodWithTemporariesSelected [
 	| class refactoring |
 	model := RBNamespace new.
@@ -236,6 +313,27 @@ RBExtractMethodRefactoringTest >> testModelExtractMethodWithTemporaryAssigned [
 						parseMethod: 'foobar | bar temp | bar := 5. temp := bar * bar. Transcript show: temp printString; cr. ^temp.')) |
 				((class parseTreeForSelector: #foobar) = (self
 						parseMethod: 'foobar | temp bar | bar := 5. temp := bar * bar. Transcript show: temp printString; cr. ^temp.'))
+]
+
+{ #category : 'tests' }
+RBExtractMethodRefactoringTest >> testModelExtractMethodWithTemporaryAssignedAndUsedAfterExpectNoWarning [
+
+	| class refactoring source |
+	model := RBNamespace new.
+	class := model classNamed: self class name.
+	source := 'foo | t | self bar. t := self baz + 1. ^ t * t'.
+	class compile: source classified: #( #accessing ).
+	refactoring := RBExtractMethodRefactoring
+		               model: model
+		               extract: ((source indexOf: $.) + 2 to: (source indexOf: $1))
+		               from: #foo
+		               in: class.
+	self setupMethodNameFor: refactoring toReturn: #foobar.
+
+	self shouldnt: [ refactoring generateChanges ] raise: RBRefactoringWarning.
+	self
+		assert: (class parseTreeForSelector: #foo)
+		equals: (self parseMethod: 'foo | t | self bar. t := self foobar. ^ t * t')
 ]
 
 { #category : 'tests' }
