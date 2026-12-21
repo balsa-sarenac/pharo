@@ -69,6 +69,26 @@ RBRenameTemporaryRefactoringTest >> testFailureExistingTempVariable [
 ]
 
 { #category : 'tests - failures' }
+RBRenameTemporaryRefactoringTest >> testFailureInvalidNameWhenPreconditionsAreSkipped [
+
+	| class |
+	model := self modelOnClasses: { Object }.
+	class := model classNamed: #Object.
+	class compile: 'aMethod: anArg ^ anArg + 1' classified: #( #accessing ).
+	#( 'self' 'super' 'thisContext' 'nil' 'a b' '1x' 'a.b' '' ) do: [ :name |
+		| refactoring |
+		refactoring := ReRenameArgumentOrTemporaryRefactoring
+			               model: model
+			               rename: 'anArg'
+			               to: name
+			               in: class
+			               selector: #aMethod:.
+		refactoring prepareForExecution.
+		self should: [ refactoring privateTransform ] raise: RBRefactoringError.
+		self assert: (class parseTreeForSelector: #aMethod:) equals: (self parseMethod: 'aMethod: anArg ^ anArg + 1') ]
+]
+
+{ #category : 'tests - failures' }
 RBRenameTemporaryRefactoringTest >> testFailureModelBadName [
 
 	| class |

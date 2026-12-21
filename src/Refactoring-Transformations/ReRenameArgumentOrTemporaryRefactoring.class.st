@@ -181,6 +181,8 @@ ReRenameArgumentOrTemporaryRefactoring >> prepareForExecution [
 { #category : 'transforming' }
 ReRenameArgumentOrTemporaryRefactoring >> privateTransform [
 
+	(ReIsValidInstanceVariableName name: newName classSide: true) check ifFalse: [
+		self refactoringError: newName printString , ' is not a valid variable name' ].
 	self renameNode: definingNode.
 	class compileTree: parseTree
 ]
