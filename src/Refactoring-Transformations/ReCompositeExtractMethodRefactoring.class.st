@@ -125,6 +125,7 @@ ReCompositeExtractMethodRefactoring >> arguments [
 ReCompositeExtractMethodRefactoring >> breakingChangePreconditions [
 
 	^ { self preconditionNoOverrides.
+		 self preconditionNotOverriddenInSubclasses.
 		 self preconditionHasSameExitPoint }
 ]
 
@@ -399,6 +400,12 @@ ReCompositeExtractMethodRefactoring >> preconditionNoOverrides [
 ReCompositeExtractMethodRefactoring >> preconditionNotInCascadedMessage [
 
 	^ ReNotInCascadedMessageCondition new subtree: subtree
+]
+
+{ #category : 'preconditions' }
+ReCompositeExtractMethodRefactoring >> preconditionNotOverriddenInSubclasses [
+
+	^ ReSubclassesDontDefineMethodCondition new class: class selector: newSelector
 ]
 
 { #category : 'preconditions' }
