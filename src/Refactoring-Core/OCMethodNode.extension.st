@@ -84,7 +84,7 @@ OCMethodNode >> selection: anInterval onlyAddsDelimitersTo: nodes [
 		ifFalse: [ #(  ) ].
 	^ (anInterval reject: [ :index | (index between: first and: last) or: [ declaration includes: index ] ])
 		  allSatisfy: [ :index |
-			  index <= source size and: [
+			  (index between: 1 and: source size) and: [
 				  (source at: index) isSeparator or: [
 					  ('().' includes: (source at: index)) or: [ self offsetIsComment: index ] ] ] ]
 ]

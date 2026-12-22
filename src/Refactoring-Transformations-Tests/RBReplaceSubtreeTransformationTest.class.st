@@ -27,6 +27,18 @@ RBReplaceSubtreeTransformationTest >> testFailureExtract [
 ]
 
 { #category : 'tests' }
+RBReplaceSubtreeTransformationTest >> testFailureInvalidInterval [
+
+	| source |
+	source := self changeMockClass sourceCodeAt: #one.
+	self shouldFail: (RBReplaceSubtreeTransformation
+			 replaceInterval: (0 to: source size)
+			 to: '123'
+			 inMethod: #one
+			 inClass: self changeMockClass name)
+]
+
+{ #category : 'tests' }
 RBReplaceSubtreeTransformationTest >> testMethodDoesNotExist [
 
 	self shouldFail: (RBReplaceSubtreeTransformation
