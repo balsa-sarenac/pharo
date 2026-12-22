@@ -296,6 +296,30 @@ self
 				^ self extractedMethod')
 ]
 
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperAlsoUsedAsReceiverExpectReceiverKept [
+
+	| transformation |
+	transformation := self 
+extractSource: 'super' 
+fromSource: 'm 
+		self foo: super.
+		^ super someMethod'
+withNewSelector: #extractedMethod.
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					^ super').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				self foo: self extractedMethod.
+				^ super someMethod')
+]
+
 { #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperReceiverExpectFailure [
 
