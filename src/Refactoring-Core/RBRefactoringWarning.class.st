@@ -7,12 +7,28 @@ Class {
 	#superclass : 'Notification',
 	#instVars : [
 		'actionBlock',
-		'failedPreconditions'
+		'failedPreconditions',
+		'refactoring'
 	],
 	#category : 'Refactoring-Core-Support',
 	#package : 'Refactoring-Core',
 	#tag : 'Support'
 }
+
+{ #category : 'instance creation' }
+RBRefactoringWarning class >> for: failingConditions [
+	"A warning about failingConditions, not signaled yet."
+
+	| errorStrings |
+	errorStrings := String streamContents: [ :aStream |
+		                failingConditions do: [ :cond |
+			                cond violationMessageOn: aStream ] ].
+
+	^ self new
+		failedPreconditions: failingConditions;
+		messageText: errorStrings;
+		yourself
+]
 
 { #category : 'signalling' }
 RBRefactoringWarning class >> signal: aString with: aBlock [
@@ -23,15 +39,8 @@ RBRefactoringWarning class >> signal: aString with: aBlock [
 
 { #category : 'signalling' }
 RBRefactoringWarning class >> signalFor: failingConditions [
-	| errorStrings |
-	errorStrings := String streamContents: [ :aStream |
-		                failingConditions do: [ :cond |
-			                cond violationMessageOn: aStream ] ].
-	
-	^ self new
-		failedPreconditions: failingConditions;
-		messageText: errorStrings;
-		signal	
+
+	^ (self for: failingConditions) signal
 ]
 
 { #category : 'accessing' }
@@ -58,8 +67,41 @@ RBRefactoringWarning >> failedPreconditions: anObject [
 	failedPreconditions := anObject
 ]
 
+{ #category : 'converting' }
+RBRefactoringWarning >> asSingleWarnings [
+	"One warning for each condition I report, or only one when I was not created from conditions.
+	The answered warnings are new: keeping them does not keep the stack I am signaled on."
+
+	failedPreconditions isEmptyOrNil ifTrue: [ ^ { self copy } ].
+	^ failedPreconditions asArray collect: [ :condition |
+		  (self class for: { condition })
+			  refactoring: refactoring;
+			  yourself ]
+]
+
 { #category : 'notification' }
 RBRefactoringWarning >> notifyUserOfCommand: aCommand [
 
 	(ConfirmationRequest signal: messageText) ifTrue: [ self resume ]
+]
+
+{ #category : 'accessing' }
+RBRefactoringWarning >> refactoring [
+	"The refactoring that reported me, or nil."
+
+	^ refactoring
+]
+
+{ #category : 'accessing' }
+RBRefactoringWarning >> refactoring: aRefactoring [
+
+	refactoring := aRefactoring
+]
+
+{ #category : 'testing' }
+RBRefactoringWarning >> repeats: aWarning [
+	"A refactoring can check its preconditions more than once, and then reports the same warnings again.
+	The message is not enough to compare: two refactorings can report different problems with the same words."
+
+	^ refactoring == aWarning refactoring and: [ messageText = aWarning messageText ]
 ]

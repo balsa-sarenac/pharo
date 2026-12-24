@@ -397,6 +397,13 @@ ReAbstractTransformation >> privateTransform [
 	self subclassResponsibility 
 ]
 
+{ #category : 'testing' }
+ReAbstractTransformation >> recordsOwnWarnings [
+	"Whether the warnings I signal are kept in the model. See signalWarning:"
+
+	^ true
+]
+
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringError: aString [
 	^ RBRefactoringError signal: aString
@@ -410,12 +417,17 @@ ReAbstractTransformation >> refactoringErrorClass [
 
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringWarning: aString [
-	^ RBRefactoringWarning signal: aString
+	^ self signalWarning: (RBRefactoringWarning new
+			   messageText: aString;
+			   yourself)
 ]
 
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringWarning: aString with: aBlock [
-	^ RBRefactoringWarning signal: aString with: aBlock
+	^ self signalWarning: (RBRefactoringWarning new
+			   actionBlock: aBlock;
+			   messageText: aString;
+			   yourself)
 ]
 
 { #category : 'requests' }
@@ -488,6 +500,21 @@ ReAbstractTransformation >> shouldOverride: aSelector in: aClass [
 { #category : 'condition definitions' }
 ReAbstractTransformation >> trueCondition [
 	^ RBCondition true
+]
+
+{ #category : 'exceptions' }
+ReAbstractTransformation >> signalWarning: aWarning [
+	"Signal aWarning and, if the refactoring goes on, keep it in the model, next to the changes it is about.
+	Refactorings that share a model collect their warnings in the same place.
+	When a handler abandons the refactoring we do not return from the signal, so nothing is kept."
+
+	| warnings answer |
+	aWarning refactoring: self.
+	"The messages describe the model as it is now, so build them before signaling."
+	warnings := aWarning asSingleWarnings.
+	answer := aWarning signal.
+	self recordsOwnWarnings ifTrue: [ warnings do: [ :each | self model addWarning: each ] ].
+	^ answer
 ]
 
 { #category : 'private' }

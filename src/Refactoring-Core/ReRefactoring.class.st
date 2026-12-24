@@ -64,7 +64,7 @@ ReRefactoring >> checkBreakingChangePreconditions [
 	failedPreconditions := self failedBreakingChangePreconditions.
 	failedPreconditions ifEmpty: [ ^ self ].
 
-	RBRefactoringWarning signalFor: failedPreconditions
+	self signalWarning: (RBRefactoringWarning for: failedPreconditions)
 ]
 
 { #category : 'private' }

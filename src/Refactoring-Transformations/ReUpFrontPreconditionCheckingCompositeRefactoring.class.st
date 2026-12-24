@@ -24,6 +24,13 @@ ReUpFrontPreconditionCheckingCompositeRefactoring >> privateTransform [
 	refactorings do: [ :each | each privateTransform ]
 ]
 
+{ #category : 'testing' }
+ReUpFrontPreconditionCheckingCompositeRefactoring >> recordsOwnWarnings [
+	"I do not check the preconditions of my refactorings when I execute them, so only I can record the warnings."
+
+	^ true
+]
+
 { #category : 'accessing' }
 ReUpFrontPreconditionCheckingCompositeRefactoring >> violators [ 
 	^ self breakingChangePreconditions flatCollect: [ :cond | cond violators ]

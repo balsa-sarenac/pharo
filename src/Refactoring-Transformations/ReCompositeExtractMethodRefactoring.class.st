@@ -252,7 +252,7 @@ ReCompositeExtractMethodRefactoring >> checkPreconditions [
 	self eagerlyCheckApplicabilityPreconditions.
 	failedPreconditions := self breakingChangePreconditions reject: [ :cond | cond check ].
 	failedPreconditions ifEmpty: [ ^ self ].
-	RBRefactoringWarning signalFor: failedPreconditions
+	self signalWarning: (RBRefactoringWarning for: failedPreconditions)
 ]
 
 { #category : 'instance creation' }

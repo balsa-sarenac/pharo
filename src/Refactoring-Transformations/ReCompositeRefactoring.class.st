@@ -44,6 +44,13 @@ ReCompositeRefactoring >> privateTransform2 [
 	refactorings do: [ :each | each privateTransform ]
 ]
 
+{ #category : 'testing' }
+ReCompositeRefactoring >> recordsOwnWarnings [
+	"My warnings are those of my refactorings. They check their preconditions again when I execute them, and record their own warnings then."
+
+	^ false
+]
+
 { #category : 'accessing' }
 ReCompositeRefactoring >> refactorings [
 

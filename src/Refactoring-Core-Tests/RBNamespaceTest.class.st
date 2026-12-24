@@ -394,3 +394,19 @@ RBNamespaceTest >> testRoots [
 			(({ ProtoObject} collect: [ :each | namespace classFor: each ])
 				 asSortedCollection: [ :a :b | a name < b name ]) asArray
 ]
+
+{ #category : 'tests - warnings' }
+RBNamespaceTest >> testWarningIsKeptOncePerRefactoring [
+
+	| first second |
+	first := ReRefactoring new.
+	second := ReRefactoring new.
+	{ first. second. first } do: [ :each |
+		namespace addWarning: (RBRefactoringWarning new
+				 refactoring: each;
+				 messageText: 'same words';
+				 yourself) ].
+	self
+		assert: (namespace warnings collect: [ :each | each refactoring ]) asArray
+		equals: { first. second }
+]
