@@ -111,7 +111,8 @@ RBRemoveDirectAccessToVariableTransformationTest >> testRefactoring [
 	removedClasses := Set new.
 	removedPackages := Set new.
 	implementorsCache := IdentityDictionary new.
-	sendersCache := IdentityDictionary new')
+	sendersCache := IdentityDictionary new.
+	warnings := OrderedCollection new')
 ]
 
 { #category : 'tests' }
