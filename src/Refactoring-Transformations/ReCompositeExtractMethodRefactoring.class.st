@@ -113,7 +113,8 @@ ReCompositeExtractMethodRefactoring >> applicabilityPreconditions [
 		  self preconditionTemporariesAreNotReadBeforeWritten.
 		  self preconditionOneAssignmentMaximum.
 		  self preconditionAssignmentsNotReadBeforeWritten.
-		  self preconditionSubtreeDoesNotContainsReturn }
+		  self preconditionSubtreeDoesNotContainsReturn.
+		  self preconditionExtractedBlockDoesNotAssignOuterVariables }
 ]
 
 { #category : 'accessing' }
@@ -125,7 +126,8 @@ ReCompositeExtractMethodRefactoring >> arguments [
 ReCompositeExtractMethodRefactoring >> breakingChangePreconditions [
 
 	^ { self preconditionNoOverrides.
-		 self preconditionHasSameExitPoint }
+		 self preconditionHasSameExitPoint.
+		 self preconditionExtractedBlockCapturedVariablesNotReassigned }
 ]
 
 { #category : 'executing' }
@@ -413,6 +415,22 @@ ReCompositeExtractMethodRefactoring >> preconditionAssignmentsNotReadBeforeWritt
 	assignments isEmptyOrNil ifTrue: [ ^ self trueCondition ].
 
 	^ ReVariablesNotReadBeforeWrittenCondition new subtree: subtree; variables: assignments
+]
+
+{ #category : 'preconditions' }
+ReCompositeExtractMethodRefactoring >> preconditionExtractedBlockCapturedVariablesNotReassigned [
+
+	^ ReExtractedBlockCapturedVariablesNotReassignedCondition new
+		  subtree: subtree;
+		  variables: arguments
+]
+
+{ #category : 'preconditions' }
+ReCompositeExtractMethodRefactoring >> preconditionExtractedBlockDoesNotAssignOuterVariables [
+
+	^ ReExtractedBlockDoesNotAssignOuterVariablesCondition new
+		  subtree: subtree;
+		  variables: temporaries
 ]
 
 { #category : 'preconditions' }
