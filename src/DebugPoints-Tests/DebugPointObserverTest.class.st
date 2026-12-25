@@ -4,7 +4,8 @@ Class {
 	#instVars : [
 		'dp',
 		'node',
-		'observer'
+		'observer',
+		'previousHitAnnouncer'
 	],
 	#category : 'DebugPoints-Tests-Model',
 	#package : 'DebugPoints-Tests',
@@ -15,6 +16,9 @@ Class {
 DebugPointObserverTest >> setUp [
 
 	super setUp.
+
+	previousHitAnnouncer := DebugPointManager hitAnnouncer.
+	DebugPointManager writeClassVariableNamed: #HitAnnouncer value: Announcer new.
 
 	observer := DummyDebugPointObserver new.
 	"set a node to install the dp on"
@@ -27,7 +31,7 @@ DebugPointObserverTest >> tearDown [
 
 	dp ifNotNil: [ dp remove ].
 	self class codeSupportAnnouncer unsubscribe: observer.
-	DebugPointManager hitAnnouncer unsubscribe: observer.
+	DebugPointManager writeClassVariableNamed: #HitAnnouncer value: previousHitAnnouncer.
 
 	super tearDown
 ]

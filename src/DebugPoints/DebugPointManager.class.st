@@ -31,6 +31,14 @@ DebugPointManager class >> handleMethodRemoved: anAnnouncement [
 	self removeFromMethod: anAnnouncement method
 ]
 
+{ #category : 'announcements' }
+DebugPointManager class >> hitAnnouncer [
+	"Hits are announced here and not on the code support announcer.
+	Announcing on the system announcer checks every subscription it holds (code change listeners such as Epicea, tools, caches), and a debug point can be hit millions of times. Here only those interested in hits are checked, and nothing is built when no one listens."
+
+	^ HitAnnouncer ifNil: [ HitAnnouncer := Announcer new ]
+]
+
 { #category : 'class initialization' }
 DebugPointManager class >> initialize [
 	self registerInterestToSystemAnnouncement
@@ -331,14 +339,6 @@ DebugPointManager class >> notifyDebugPointChanged: aDebugPoint [
 	| announcement |
 	announcement := DebugPointChanged on: aDebugPoint nodes: aDebugPoint link nodes.
 	self codeSupportAnnouncer announce: announcement
-]
-
-{ #category : 'announcements' }
-DebugPointManager class >> hitAnnouncer [
-	"Hits are announced here and not on the code support announcer.
-	Announcing on the system announcer checks every subscription it holds (code change listeners such as Epicea, tools, caches), and a debug point can be hit millions of times. Here only those interested in hits are checked, and nothing is built when no one listens."
-
-	^ HitAnnouncer ifNil: [ HitAnnouncer := Announcer new ]
 ]
 
 { #category : 'announcements' }
