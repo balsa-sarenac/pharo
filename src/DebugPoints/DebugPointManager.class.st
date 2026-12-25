@@ -6,6 +6,9 @@ An exception is the removal of Debug points, which is handled in the ""remove"" 
 Class {
 	#name : 'DebugPointManager',
 	#superclass : 'Object',
+	#classVars : [
+		'HitAnnouncer'
+	],
 	#category : 'DebugPoints-Base',
 	#package : 'DebugPoints',
 	#tag : 'Base'
@@ -26,6 +29,14 @@ DebugPointManager class >> handleMethodModified: anAnnouncement [
 { #category : 'announcement handling' }
 DebugPointManager class >> handleMethodRemoved: anAnnouncement [
 	self removeFromMethod: anAnnouncement method
+]
+
+{ #category : 'announcements' }
+DebugPointManager class >> hitAnnouncer [
+	"Hits are announced here and not on the code support announcer.
+	Announcing on the system announcer checks every subscription it holds (code change listeners such as Epicea, tools, caches), and a debug point can be hit millions of times. Here only those interested in hits are checked, and nothing is built when no one listens."
+
+	^ HitAnnouncer ifNil: [ HitAnnouncer := Announcer new ]
 ]
 
 { #category : 'class initialization' }
@@ -333,9 +344,10 @@ DebugPointManager class >> notifyDebugPointChanged: aDebugPoint [
 { #category : 'announcements' }
 DebugPointManager class >> notifyDebugPointHit: aDebugPoint inContext: aContext [
 
-	| announcement |
-	announcement := aDebugPoint hitAnnouncementOn: aDebugPoint inContext: aContext.
-	self codeSupportAnnouncer announce: announcement
+	| announcer |
+	announcer := self hitAnnouncer.
+	announcer numberOfSubscriptions = 0 ifTrue: [ ^ self ].
+	announcer announce: (aDebugPoint hitAnnouncementOn: aDebugPoint inContext: aContext)
 ]
 
 { #category : 'announcements' }

@@ -4,7 +4,8 @@ Class {
 	#instVars : [
 		'dp',
 		'node',
-		'observer'
+		'observer',
+		'previousHitAnnouncer'
 	],
 	#category : 'DebugPoints-Tests-Model',
 	#package : 'DebugPoints-Tests',
@@ -15,6 +16,9 @@ Class {
 DebugPointObserverTest >> setUp [
 
 	super setUp.
+
+	previousHitAnnouncer := DebugPointManager hitAnnouncer.
+	DebugPointManager writeClassVariableNamed: #HitAnnouncer value: Announcer new.
 
 	observer := DummyDebugPointObserver new.
 	"set a node to install the dp on"
@@ -27,6 +31,7 @@ DebugPointObserverTest >> tearDown [
 
 	dp ifNotNil: [ dp remove ].
 	self class codeSupportAnnouncer unsubscribe: observer.
+	DebugPointManager writeClassVariableNamed: #HitAnnouncer value: previousHitAnnouncer.
 
 	super tearDown
 ]
@@ -64,7 +69,7 @@ DebugPointObserverTest >> testNotifyDebugPointChanged [
 { #category : 'tests' }
 DebugPointObserverTest >> testNotifyDebugPointHit [
 
-	self class codeSupportAnnouncer when: DebugPointHit send: #update: to: observer.
+	DebugPointManager hitAnnouncer when: DebugPointHit send: #update: to: observer.
 	dp := DebugPointManager installNew: DebugPoint on: node.
 
 	DummyTestClass new id: 2.
@@ -72,6 +77,29 @@ DebugPointObserverTest >> testNotifyDebugPointHit [
 	self assert: observer tag class equals: DebugPointHit.
 	self assert: observer tag debugPoint identicalTo: dp.
 	self assertCollection: (Set withAll: observer tag nodes) equals: { (DummyTestClass >> #id:) ast } asSet
+]
+
+{ #category : 'tests' }
+DebugPointObserverTest >> testNotifyDebugPointHitNotOnCodeSupportAnnouncer [
+	"Hits have their own announcer, so that a hit does not pay for every subscription on the system announcer."
+
+	self class codeSupportAnnouncer when: DebugPointHit send: #update: to: observer.
+	dp := DebugPointManager installNew: DebugPoint on: node.
+
+	DummyTestClass new id: 2.
+
+	self assert: observer tag isNil
+]
+
+{ #category : 'tests' }
+DebugPointObserverTest >> testNotifyDebugPointHitWithoutSubscribers [
+
+	dp := DebugPointManager installNew: DebugPoint on: node withBehaviors: { CountBehavior }.
+	self assert: DebugPointManager hitAnnouncer numberOfSubscriptions equals: 0.
+
+	DummyTestClass new id: 2.
+
+	self assert: (dp getBehavior: CountBehavior) count equals: 1
 ]
 
 { #category : 'tests' }
@@ -88,7 +116,7 @@ DebugPointObserverTest >> testNotifyDebugPointRemoved [
 { #category : 'tests' }
 DebugPointObserverTest >> testNotifyDisabledDebugPointNotHit [
 
-	self class codeSupportAnnouncer when: DebugPointHit send: #update: to: observer.
+	DebugPointManager hitAnnouncer when: DebugPointHit send: #update: to: observer.
 	dp := DebugPointManager installNew: DebugPoint on: node.
 
 	dp disable.
@@ -111,7 +139,7 @@ DebugPointObserverTest >> testNotifyDisabledDebugPointNotHit [
 DebugPointObserverTest >> testNotifyVariableDebugPointHit [
 
 	| obj |
-	self class codeSupportAnnouncer when: DebugPointHit send: #update: to: observer.
+	DebugPointManager hitAnnouncer when: DebugPointHit send: #update: to: observer.
 	dp := DebugPointManager installNew: DebugPoint inClass: DummyTestClass onVariableAccessNamed: #id.
 
 	obj := DummyTestClass new.
