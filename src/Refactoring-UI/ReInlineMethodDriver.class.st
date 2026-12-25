@@ -77,11 +77,10 @@ ReInlineMethodDriver >> hasFailedBehaviorPreservingPreconditions [
 { #category : 'actions' }
 ReInlineMethodDriver >> inlineAndRemoveMethod [
 
-	| removeRefactoring |
 	refactoring privateTransform.
-	removeRefactoring := ReRemoveMethodsRefactoring model: model classSelectorMapping: { (class -> selector) }.
-	removeRefactoring privateTransform.
-	removeRefactoring changes changes do: [ :change | refactoring changes addChange: change ].
+	(ReRemoveMethodsRefactoring
+		 model: refactoring model
+		 classSelectorMapping: { (refactoring classOfTheMethodToInline -> refactoring inlineSelector) }) privateTransform.
 	self openPreviewWithChanges: refactoring changes
 ]
 
@@ -101,7 +100,15 @@ ReInlineMethodDriver >> instantiateRefactoring [
 { #category : 'testing' }
 ReInlineMethodDriver >> isLastSender [
 
-	^ (refactoring model allReferencesTo: refactoring inlineSelector) size <= 1
+	^ (refactoring model allReferencesTo: refactoring inlineSelector) size <= 1 and: [ self isOnlySendInMethod ]
+]
+
+{ #category : 'testing' }
+ReInlineMethodDriver >> isOnlySendInMethod [
+
+	| tree |
+	tree := (refactoring model classObjectFor: class) parseTreeForSelector: selector.
+	^ (tree sendNodes count: [ :node | node selector = refactoring inlineSelector ]) <= 1
 ]
 
 { #category : 'ui - dialogs' }
