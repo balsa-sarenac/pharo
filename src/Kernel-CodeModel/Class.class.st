@@ -128,9 +128,11 @@ Class >> addClassVariable: aClassVariable [
 { #category : 'instance variables' }
 Class >> addInstVarNamed: aString [
 	"Add the argument, aString, as one of the receiver's instance variables."
+
 	<reflection: 'Class structural modification - Instance variable modification'>
-	aString substrings do: [ :each|
-		self addSlot: (InstanceVariableSlot named: each asSymbol) ]
+	| newSlots |
+	newSlots := aString substrings collect: [ :each | InstanceVariableSlot named: each asSymbol ].
+	self classInstaller update: self to: [ :builder | builder slots: self localSlots , newSlots ]
 ]
 
 { #category : 'pool variables' }
@@ -614,7 +616,7 @@ Class >> hasMethods [
 Class >> hasSharedPools [
 	"Returns whether the receiver uses shared pools directly (Does not take into account that it may inherit shared pool uses."
 	<reflection: 'Class structural inspection - Shared pool inspection'>
-	^ self sharedPools notEmpty
+	^ self sharedPools isNotEmpty
 ]
 
 { #category : 'accessing - class hierarchy' }
@@ -832,10 +834,6 @@ Class >> removeFromSystem: logged [
 			self undeclaredRegistry add: ((self environment associationAt: self name) primitiveChangeClassTo: UndeclaredVariable new)]].
 	
 	self environment forgetClass: self.
-
-	"In case the class has deprecated aliases we need to remove them from the system dictionary.
-	We deal also with a special case that is the case a class of the same name than the alias is installed in the image after the alias. In that case we do not remove it. It's the reason we check if the global of the alias is the same as self."
-	self deprecatedAliases do: [ :alias | self environment at: alias ifPresent: [ :class | class = self ifTrue: [ self environment removeKey: alias ] ] ].
 	self obsolete.
 	logged ifTrue: [ 
 		SourcesManager current writeClassRemoved: self.

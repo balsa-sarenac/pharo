@@ -3,12 +3,12 @@ Classify the selected methods
 "
 Class {
 	#name : 'SycClassifyMethodsCommand',
-	#superclass : 'SycMethodExtraCmCommand',
+	#superclass : 'SycMethodCommand',
 	#category : 'SystemCommands-MethodCommands',
 	#package : 'SystemCommands-MethodCommands'
 }
 
-{ #category : 'execution' }
+{ #category : 'executing' }
 SycClassifyMethodsCommand >> execute [
 
 	| aProtocol |
@@ -20,9 +20,9 @@ SycClassifyMethodsCommand >> execute [
 ]
 
 { #category : 'accessing' }
-SycClassifyMethodsCommand >> icon [
+SycClassifyMethodsCommand >> iconName [
 
-	^ self iconNamed: #browse
+	^ #browse
 ]
 
 { #category : 'accessing' }

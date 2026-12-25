@@ -6,7 +6,7 @@ Class {
 	#tag : 'Parametrized'
 }
 
-{ #category : 'tests' }
+{ #category : 'building suites' }
 RBMoveMethodToClassParametrizedTest class >> testParameters [
 	^ ParametrizedTestMatrix new
 		addCase: { #rbClass -> ReMoveMethodToClassRefactoring };
@@ -19,7 +19,7 @@ RBMoveMethodToClassParametrizedTest >> constructor [
 	^ #model:method:class:
 ]
 
-{ #category : 'failure tests' }
+{ #category : 'tests - failures' }
 RBMoveMethodToClassParametrizedTest >> testFailureMethodAlreadyDefined [
 
 	| method targetClass sourceClass |
@@ -32,4 +32,17 @@ RBMoveMethodToClassParametrizedTest >> testFailureMethodAlreadyDefined [
 	self deny: (sourceClass definesMethod: #foo).
 	self assert: (targetClass methodFor: #foo) source equals: 'foo' , String cr , String tab , '^ foo'
 	
+]
+
+{ #category : 'tests' }
+RBMoveMethodToClassParametrizedTest >> testMoveMethodCopiesSourceAndProtocol [
+
+	| method sourceClass targetClass |
+	sourceClass := model classNamed: #RBClassDataForRefactoringTest.
+	targetClass := model classNamed: #RBFooLintRuleTestData.
+	method := RBClassDataForRefactoringTest >> #threeElementPoint.
+	(self createRefactoringWithArguments: { model . method . targetClass }) generateChanges.
+	self deny: (sourceClass directlyDefinesMethod: #threeElementPoint).
+	self assert: (targetClass sourceCodeFor: #threeElementPoint) equals: method sourceCode.
+	self assert: (targetClass protocolsFor: #threeElementPoint) first equals: method protocolName
 ]

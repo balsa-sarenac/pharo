@@ -10,7 +10,7 @@ ZnEasyTest >> smallHtmlUrl [
 	^ 'http://zn.stfx.eu/zn/small.html' asZnUrl
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testDelete [
 	self
 		withServerDo: [ :server |
@@ -26,31 +26,7 @@ ZnEasyTest >> testDelete [
 			self assert: (response entity string includesSubstring: 'foo') ]
 ]
 
-{ #category : 'testing' }
-ZnEasyTest >> testGetGif [
-	| url result |
-	url := 'http://zn.stfx.eu/zn/Hot-Air-Balloon.gif'.
-	result := ZnEasy getGif: url.
-	self assert: result isForm
-]
-
-{ #category : 'testing' }
-ZnEasyTest >> testGetJpeg [
-	| url result |
-	url := 'http://stfx.eu/sun-fire-x2100.jpg'.
-	result := ZnEasy getJpeg: url.
-	self assert: result isForm
-]
-
-{ #category : 'testing' }
-ZnEasyTest >> testGetPng [
-	| url result |
-	url := 'http://pharo.org/web/files/pharo.png'.
-	result := ZnEasy getPng: url.
-	self assert: result isForm
-]
-
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testGetSmallHTMLDocument [
 	| url response |
 	url := self smallHtmlUrl.
@@ -60,7 +36,7 @@ ZnEasyTest >> testGetSmallHTMLDocument [
 	self assert: (response entity string includesSubstring: 'small')
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testHeadSmallHTMLDocument [
 	| url response |
 	url := self smallHtmlUrl.
@@ -70,7 +46,7 @@ ZnEasyTest >> testHeadSmallHTMLDocument [
 	self assert: response hasEntity not
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testPost [
 	self
 		withServerDo: [ :server |
@@ -88,7 +64,7 @@ ZnEasyTest >> testPost [
 			self assert: (response entity string includesSubstring: data) ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testPostUnicodeUtf8 [
 	self
 		withServerDo: [ :server |
@@ -106,7 +82,7 @@ ZnEasyTest >> testPostUnicodeUtf8 [
 			self assert: (response entity string includesSubstring: data) ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testPut [
 	self
 		withServerDo: [ :server |
@@ -124,13 +100,13 @@ ZnEasyTest >> testPut [
 			self assert: (response entity string includesSubstring: data) ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnEasyTest >> testTimeout [
 	self withServerDo: [ : server |
 		self
 			should: [
-				ZnConnectionTimeout
-					value: 1
+				ZnOptions globalDefault clone
+					at: #socketStreamTimeout put: 1; 
 					during: [ ZnEasy get: (server localUrl addPathSegment: 'echo'; queryAt: 'delay' put: '2'; yourself) ] ]
 			raise: ConnectionTimedOut ]
 ]

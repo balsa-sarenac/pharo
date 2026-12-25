@@ -5,6 +5,8 @@ Hold the modifier key to keep the switcher open; press Tab to cycle forward, Shi
 Class {
 	#name : 'TaskListMorph',
 	#superclass : 'Morph',
+	#traits : 'TMorphicWidget',
+	#classTraits : 'TMorphicWidget classTrait',
 	#instVars : [
 		'tasks'
 	],
@@ -119,7 +121,7 @@ TaskListMorph >> effectivePreviewExtent [
 	^ (self defaultPreviewExtent * scale) asIntegerPoint
 ]
 
-{ #category : 'event handling' }
+{ #category : 'events - processing' }
 TaskListMorph >> handleEvent: event [
 
 	"Handle Alt+Tab navigation directly to avoid wasHandled flag issues.
@@ -315,7 +317,7 @@ TaskListMorph >> stepTime [
 	^ 100
 ]
 
-{ #category : 'open/close' }
+{ #category : 'event handling' }
 TaskListMorph >> takesKeyboardFocus [
 	"Answer whether the receiver can normally take keyboard focus."
 

@@ -28,7 +28,7 @@ RGBehavior class >> badInstantiationError [
 	RGBadInstantiationError signal: 'I cannot be instantiated this way because every RGBehavior must know its proper behavior strategy. Please use a subclass of RGBehaviorFactory or my methods like #newClass'
 ]
 
-{ #category : 'accessing' }
+{ #category : 'instance creation' }
 RGBehavior class >> named: aString [
 
 	^ self badInstantiationError
@@ -48,7 +48,7 @@ RGBehavior class >> named: aName behaviorStrategy: anRGBehaviorStrategy [
 		yourself
 ]
 
-{ #category : 'accessing' }
+{ #category : 'instance creation' }
 RGBehavior class >> named: aString parent: anRGObject [
 
 	^ self badInstantiationError
@@ -488,7 +488,7 @@ RGBehavior >> hasComment [
 RGBehavior >> hasMethods [
 	"validates the existance of methods"
 
-	^ self methods notEmpty
+	^ self methods isNotEmpty
 ]
 
 { #category : 'testing' }

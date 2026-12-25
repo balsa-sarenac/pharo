@@ -9,20 +9,6 @@ Class {
 	#tag : 'Commands'
 }
 
-{ #category : 'testing' }
-ClyRunFailedTestsFromMethodDataSourceCommand class >> canBeExecutedInContext: aBrowserContext [
-	| testResult |
-	(super canBeExecutedInContext: aBrowserContext) ifFalse: [ ^false].
-
-	testResult := aBrowserContext browser resultView dataSource getMetaProperty: ClyTestResultProperty.
-	^testResult hasBrokenTests
-]
-
-{ #category : 'activation' }
-ClyRunFailedTestsFromMethodDataSourceCommand class >> menuOrder [
-	^super menuOrder + 1
-]
-
 { #category : 'execution' }
 ClyRunFailedTestsFromMethodDataSourceCommand >> buildTestSuite [
 
@@ -31,9 +17,19 @@ ClyRunFailedTestsFromMethodDataSourceCommand >> buildTestSuite [
 
 	self testMethodsDo: [ :eachMethod |
 		eachMethod isFailedTest | eachMethod isErrorTest ifTrue: [
-			suite addTest: (eachMethod methodClass selector: eachMethod selector)]].
+			suite addTests: (eachMethod methodClass suiteForSelector: eachMethod selector) tests]].
 
 	^suite
+]
+
+{ #category : 'testing' }
+ClyRunFailedTestsFromMethodDataSourceCommand >> canBeExecuted [
+
+	| testResult |
+	super canBeExecuted ifFalse: [ ^ false ].
+
+	testResult := self context browser resultView dataSource getMetaProperty: ClyTestResultProperty.
+	^ testResult hasBrokenTests
 ]
 
 { #category : 'accessing' }

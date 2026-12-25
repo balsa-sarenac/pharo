@@ -53,6 +53,13 @@ Class {
 	#tag : 'Contexts'
 }
 
+{ #category : 'commands' }
+ClySystemBrowserContext class >> calypsoSystemToolsCoreCommandsIn: aCommandMap [
+
+	<calypsoCommands>
+	(aCommandMap contextMenu group: ClyQueryMenuGroup) add: ClyFindClassCommand
+]
+
 { #category : 'accessing - packages' }
 ClySystemBrowserContext class >> rememberedPackage [
 
@@ -63,12 +70,6 @@ ClySystemBrowserContext class >> rememberedPackage [
 ClySystemBrowserContext class >> rememberedPackage: aPackage [
 
 	RememberedPackage := aPackage
-]
-
-{ #category : 'accessing' }
-ClySystemBrowserContext >> commanderCommandClasses [
-
-	^ super commanderCommandClasses , { ClyBrowserCommand }
 ]
 
 { #category : 'user requests' }
@@ -90,7 +91,7 @@ ClySystemBrowserContext >> firstSelectedMethod [
 
 { #category : 'selection-classes' }
 ClySystemBrowserContext >> isClassSelected [
-	^self selectedClassItems notEmpty
+	^self selectedClassItems isNotEmpty
 ]
 
 { #category : 'selection-methods' }
@@ -127,12 +128,12 @@ ClySystemBrowserContext >> isMessageSelected [
 
 { #category : 'selection-methods' }
 ClySystemBrowserContext >> isMethodSelected [
-	^self selectedMethodItems notEmpty
+	^self selectedMethodItems isNotEmpty
 ]
 
 { #category : 'selection-packages' }
 ClySystemBrowserContext >> isPackageSelected [
-	^self selectedPackageItems notEmpty
+	^self selectedPackageItems isNotEmpty
 ]
 
 { #category : 'selection-classes' }
@@ -186,9 +187,7 @@ ClySystemBrowserContext >> refactoringScopes [
 { #category : 'user requests' }
 ClySystemBrowserContext >> requestSingleClass: queryTitle [
 
-	^ StBrowserSearchPresenter searchConfiguring: [ :presenter :dialog |
-		  dialog title: queryTitle.
-		  presenter items: (self browser itemsForQuery: ClyAllClassesQuery sorted) ]
+	^ self requestSingleClass: queryTitle fromQuery: ClyAllClassesQuery sorted
 ]
 
 { #category : 'user requests' }
@@ -198,6 +197,14 @@ ClySystemBrowserContext >> requestSingleClass: queryTitle from: classCollection 
 		  dialog title: queryTitle.
 		  presenter items:
 			  ((self browser itemsForQuery: ClyAllClassesQuery hierarchical inScope: (ClyClassScope ofAll: classCollection)) collect: [ :item | item actualObject ]) ]
+]
+
+{ #category : 'user requests' }
+ClySystemBrowserContext >> requestSingleClass: queryTitle fromQuery: aClassQuery [
+
+	^ StBrowserSearchPresenter searchConfiguring: [ :presenter :dialog |
+		  dialog title: queryTitle.
+		  presenter items: (self browser itemsForQuery: aClassQuery) ]
 ]
 
 { #category : 'user requests' }

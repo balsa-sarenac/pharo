@@ -163,12 +163,12 @@ ClyTextEditorToolMorph >> changesCancelled [
 	self textUpdated
 ]
 
-{ #category : 'contexts' }
+{ #category : 'context' }
 ClyTextEditorToolMorph >> createCommandContext [
 	^self createTextContext
 ]
 
-{ #category : 'contexts' }
+{ #category : 'context' }
 ClyTextEditorToolMorph >> createTextContext [
 	^ClyTextEditorContext for: self
 ]
@@ -300,7 +300,7 @@ ClyTextEditorToolMorph >> subscribeOnTextChanges [
 		when: RubCancelEditRequested send: #changesCancelRequested: to: self
 ]
 
-{ #category : 'focus management' }
+{ #category : 'event handling' }
 ClyTextEditorToolMorph >> takeKeyboardFocus [
 	textMorph ifNotNil: [ textMorph takeKeyboardFocus]
 ]

@@ -39,8 +39,7 @@ Class {
 		'topLayout',
 		'nameIsValid',
 		'behaviorOptionsLayout',
-		'behaviorOptionsPanel',
-		'updateProcess'
+		'behaviorOptionsPanel'
 	],
 	#category : 'Refactoring-UI-UI',
 	#package : 'Refactoring-UI',
@@ -55,7 +54,7 @@ StRenameTempOrArgPreviewPresenter class >> withChanges: changes scopes: scopes [
 		  yourself
 ]
 
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameTempOrArgPreviewPresenter >> accept [
 
 	(self okToChange not or: [ selectedChanges isEmptyOrNil ]) ifTrue: [
@@ -153,7 +152,7 @@ StRenameTempOrArgPreviewPresenter >> changesFrom: aCompositeChange scopes: aColl
 	self changesFrom: aCompositeChange.
 ]
 
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameTempOrArgPreviewPresenter >> closeWindow [
 
 	self withWindowDo: [ :window | window close ]
@@ -173,7 +172,7 @@ StRenameTempOrArgPreviewPresenter >> connectPresenters [
 	buttonCancel action: [ self closeWindow ].
 	buttonOk action: [ self accept ].
 		
-	newNameInput whenTextChangedDo: [ :text | self schedulePreviewUpdate: text ].
+	newNameInput whenTextChangedDo: [ :text | self refreshPreview: text ].
 	
 	newNameInput whenSubmitDo: [ :text | self accept ].
 
@@ -264,15 +263,16 @@ StRenameTempOrArgPreviewPresenter >> globalActiveScope [
 	^ ScopesManager activeScope
 ]
 
-{ #category : 'accessing' }
+{ #category : 'testing' }
 StRenameTempOrArgPreviewPresenter >> hasWarning [
 
-	^ driver notNil and: [ driver hasFailedBehaviorPreservingPreconditions ]
+	^ driver isNotNil and: [ driver hasFailedBehaviorPreservingPreconditions ]
 ]
 
 { #category : 'accessing' }
 StRenameTempOrArgPreviewPresenter >> hideBehaviorPanel [
 
+	topLayout ifNil: [ ^ self ].
 	(topLayout children includes: behaviorPanel)
 		ifFalse: [ ^ self].
 		
@@ -284,12 +284,9 @@ StRenameTempOrArgPreviewPresenter >> hideBehaviorPanel [
 StRenameTempOrArgPreviewPresenter >> initializeDialogWindow: aDialogWindowPresenter [
 
 	| applyButton |
-	aDialogWindowPresenter addButton: 'Cancel' do: [ :presenter |
-			self terminateUpdateProcess.
-			presenter close ].
+	aDialogWindowPresenter addButton: 'Cancel' do: [ :presenter | presenter close ].
 
 	applyButton := aDialogWindowPresenter addDefaultButton: 'Apply' do: [ :presenter |
-			               self terminateUpdateProcess.
 			               self accept.
 			               presenter close ].
 
@@ -324,14 +321,17 @@ StRenameTempOrArgPreviewPresenter >> initializePresenters [
 		                label: 'Cancel';
 		                icon: (self iconNamed: #smallCancel).
 
-	newNameLabel := self newLabel label: 'Selector'.
+	newNameLabel := self newLabel label: 'New name'.
 
 	newNameInput := self newTextInput.
 
-	validationLabel := self newLabel label: ''.
+	validationLabel := self newLabel
+		                   label: '';
+		                   addStyle: 'dim';
+		                   yourself.
 
 	behaviorWarningTitle := self newLabel label: 'Behavior-preserving warnings'.
-	behaviorWarningIcon := self newImage image: (self iconNamed: #warningIcon).
+	behaviorWarningIcon := self newImage image: (self iconNamed: #warning).
 
 	behaviorMessageLabel := self newLabel label: ''.
 	behaviorPanel := SpPresenter new.
@@ -343,6 +343,13 @@ StRenameTempOrArgPreviewPresenter >> initializePresenters [
 
 	buttonApplyTransformation := self instantiate: SpRadioButtonPresenter.
 	buttonApplyTransformation label: 'Migrate it to existing instance variable'
+]
+
+{ #category : 'initialization' }
+StRenameTempOrArgPreviewPresenter >> initializeWindow: aWindowPresenter [
+
+	super initializeWindow: aWindowPresenter.
+	aWindowPresenter whenOpenedDo: [ newNameInput takeKeyboardFocus; selectAll ]
 ]
 
 { #category : 'accessing' }
@@ -363,7 +370,7 @@ StRenameTempOrArgPreviewPresenter >> newNameInput [
     ^ newNameInput
 ]
 
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameTempOrArgPreviewPresenter >> performChanges [
 	"the following behavior should not be kept in the UI. 
 	It should be moved to the driver or the refactoring itself because the driver is a model of interaction.
@@ -383,18 +390,15 @@ StRenameTempOrArgPreviewPresenter >> refactoring: aRenameArgOrTempRefactoring [
 	
 ]
 
-{ #category : 'accessing' }
-StRenameTempOrArgPreviewPresenter >> schedulePreviewUpdate: aString [
-	"Use a short delay to avoid updating the preview on every keystroke while keeping the UI responsive."
+{ #category : 'update' }
+StRenameTempOrArgPreviewPresenter >> refreshPreview: aString [
+	"Keep validation, preview and Apply state in sync with each text change."
 
-	updateProcess ifNotNil: [ updateProcess terminate ].
-
-	updateProcess := [
-		                 200 milliSeconds wait.
-		                 self application defer: [
-				                 self validateName: aString.
-				                 self updateBehaviorPanelVisibility: aString.
-				                 self updateName ] ] fork
+	self validateName: aString.
+	nameIsValid
+		ifTrue: [ self updateBehaviorPanelVisibility: aString ]
+		ifFalse: [ self hideBehaviorPanel ].
+	self updateName
 ]
 
 { #category : 'accessing' }
@@ -407,14 +411,6 @@ StRenameTempOrArgPreviewPresenter >> scopes: aCollection [
 { #category : 'accessing' }
 StRenameTempOrArgPreviewPresenter >> selectorInput [
     ^ newNameInput
-]
-
-{ #category : 'accessing' }
-StRenameTempOrArgPreviewPresenter >> terminateUpdateProcess [
-
-	updateProcess ifNotNil: [ 
-		updateProcess terminate.
-		updateProcess := nil ]
 ]
 
 { #category : 'update' }
@@ -499,22 +495,20 @@ StRenameTempOrArgPreviewPresenter >> updateTablePresenter [
 
 { #category : 'accessing' }
 StRenameTempOrArgPreviewPresenter >> validateName: aString [
+	"An unchanged or empty name is not an error: the user has not typed a new name yet, so we stay silent and only keep Apply disabled."
 
 	| errorMessage |
+	(aString isEmpty or: [ aString = driver sourceNode name ]) ifTrue: [
+		nameIsValid := false.
+		validationLabel label: ''.
+		^ self ].
 
 	driver newName: aString.
 	driver createAndSetNewRefactoring.
 	errorMessage := driver applicabilityPreconditionsMessage.
 
-	errorMessage
-		ifNil: [
-				nameIsValid := true.
-				validationLabel label: '' ]
-		ifNotNil: [
-				nameIsValid := false.
-				validationLabel 
-					label: errorMessage;
-					addStyle: 'headerError' ]
+	nameIsValid := errorMessage isNil.
+	validationLabel label: (errorMessage ifNil: [ '' ])
 ]
 
 { #category : 'accessing' }

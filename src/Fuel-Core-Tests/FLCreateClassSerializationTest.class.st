@@ -210,12 +210,12 @@ FLCreateClassSerializationTest >> testCreateClassWithSharedPool [
 	
 	| aClass materializedClass |	
 	aClass := self classFactory silentlyNewClass.
-	aClass addSharedPool: TextConstants.
+	aClass addSharedPool: FLTestSharedPool.
 
 	materializedClass := self resultOfSerializeRemoveAndMaterialize: aClass.
 
 	self assert: 1 = (materializedClass sharedPools size).
-	self assert: TextConstants == materializedClass sharedPools first.
+	self assert: FLTestSharedPool == materializedClass sharedPools first.
 ]
 
 { #category : 'tests' }
@@ -347,7 +347,7 @@ FLCreateClassSerializationTest >> testCreateHierarchyWithExistingClasses [
 	self deny: (Date subclasses identityIncludes: materializedClasses fourth)
 ]
 
-{ #category : 'tests-bugs' }
+{ #category : 'tests - bugs' }
 FLCreateClassSerializationTest >> testCreateHierarchyWithSubclassSerializedBeforeSuperclass [
 	"Tests issue #210
 	See FLBehaviorCluster>>registerIndexesOn:"
@@ -519,7 +519,7 @@ FLCreateClassSerializationTest >> testMaterializationDoesNotModifySerializedClas
 	self assert: aClass instVarNames isEmpty description: 'Materialization should not modify the serialized class'
 ]
 
-{ #category : 'tests-bugs' }
+{ #category : 'tests - bugs' }
 FLCreateClassSerializationTest >> testSerializeAnonymousSubclass [
 	| anonymous |
 	anonymous := self classFactory newAnonymousClass.

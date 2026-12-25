@@ -155,7 +155,7 @@ ClassTest >> testChangingShapeDoesNotPutNilInMethodsLastLiteralKey [
 	self deny: (tutu >> #foo) allLiterals last key isNil
 ]
 
-{ #category : 'test - accessing parallel hierarchy' }
+{ #category : 'tests - accessing parallel hierarchy' }
 ClassTest >> testClassSide [
 
 	self assert: Point classSide equals: Point class.
@@ -254,7 +254,7 @@ ClassTest >> testCommentSourcePointer [
 	
 	Object comment: 'toto' stamp: 'something'.
 	
-	self assert: Object commentSourcePointer notNil.
+	self assert: Object commentSourcePointer isNotNil.
 	self
 		assert: Object class commentSourcePointer
 		equals: Object commentSourcePointer
@@ -346,21 +346,21 @@ ClassTest >> testHasSharedPools [
 	self deny: SubclassPoolUser hasSharedPools
 ]
 
-{ #category : 'test - accessing parallel hierarchy' }
+{ #category : 'tests - accessing parallel hierarchy' }
 ClassTest >> testInstanceSide [
 
 	self assert: Point instanceSide equals: Point.
 	self assert: Point class instanceSide equals: Point
 ]
 
-{ #category : 'test - accessing parallel hierarchy' }
+{ #category : 'tests - accessing parallel hierarchy' }
 ClassTest >> testIsClassSide [
 
 	self deny: Point isClassSide.
 	self assert: Point class isClassSide
 ]
 
-{ #category : 'test - accessing parallel hierarchy' }
+{ #category : 'tests - accessing parallel hierarchy' }
 ClassTest >> testIsInstanceSide [
 
 	self assert: Point isInstanceSide.
@@ -469,7 +469,7 @@ ClassTest >> testReferencedClasses [
 	 (ReferencedClassesTestClass -> {Array. OrderedCollection. Object})
 	}
 		do: [ :assoc |
-			self assert: assoc key referencedClasses notEmpty.
+			self assert: assoc key referencedClasses isNotEmpty.
 			self assert: (assoc key referencedClasses asSet includesAll: assoc value asSet)].
 
 	"classes referenced from class variables should not be seen as referenced statically"

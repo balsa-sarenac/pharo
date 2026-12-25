@@ -168,7 +168,7 @@ String class >> empty [
 String class >> expandMacro: macroType argument: argument withExpansions: expansions [
 	macroType = $s ifTrue: [^expansions at: argument].
 	macroType = $p ifTrue: [^(expansions at: argument) printString].
-	macroType = $n ifTrue: [^String cr].
+	macroType = $n ifTrue: [^String newLine].
 	macroType = $t ifTrue: [^String tab].
 	self error: 'unknown expansion type'
 ]
@@ -1225,7 +1225,7 @@ String >> endsWithAColon [
 	"'displayStringOn:' endsWithAColon >>> true"
 	"'displayStringOn:foo' endsWithAColon >>> false"
 
-	^ self notEmpty and: [ self last == $: ]
+	^ self isNotEmpty and: [ self last == $: ]
 ]
 
 { #category : 'testing' }
@@ -1235,7 +1235,7 @@ String >> endsWithDigit [
 	"'foo10foo' endsWithDigit >>> false"
 	"'foo1' endsWithDigit >>> true"
 
-	^ self notEmpty and: [self last isDigit]
+	^ self isNotEmpty and: [self last isDigit]
 ]
 
 { #category : 'converting' }
@@ -1795,6 +1795,22 @@ String >> howManyMatch: string [
 		(self at: index) = (string at: index )
 			ifTrue: [ count := count + 1 ]].
 	^  count
+]
+
+{ #category : 'testing' }
+String >> includesInOrder: aString caseSensitive: aBoolean [
+	"Answer whether the receiver contains the characters of aString in the same order, other characters possibly between them."
+	
+	"('StDebugger' includesInOrder: 'sde' caseSensitive: false) >>> true"
+	"('StDebugger' includesInOrder: 'sde' caseSensitive: true) >>> false"
+
+	| index |
+	aBoolean ifTrue: [ ^ self includesInOrder: aString ].
+	index := 0.
+	aString do: [ :each |
+		index := self findString: each asString startingAt: index + 1 caseSensitive: false.
+		index = 0 ifTrue: [ ^ false ] ].
+	^ true
 ]
 
 { #category : 'testing' }
@@ -2392,7 +2408,7 @@ String >> repeat: aNumber [
 			1 to: aNumber do: [ :idx | stringStream nextPutAll: self ] ]
 ]
 
-{ #category : 'private' }
+{ #category : 'accessing' }
 String >> replaceFrom: start to: stop with: replacement startingAt: repStart [
 	"Primitive. This destructively replaces elements from start to stop in the receiver starting at index, repStart, in the collection, replacement. Answer the receiver. Range checks are performed in the primitive only. Optional. See Object documentation whatIsAPrimitive."
 	<primitive: 105>
@@ -2836,9 +2852,9 @@ String >> withCRs [
 
 { #category : 'platform conventions' }
 String >> withInternalLineEndings [
-	"Answer a new instance where all occurrences of CRLF and LF are substituted with CR. Pharo internally uses CR for carriage return."
+	"Answer a new instance where all occurrences of CRLF, LF and CR are substituted with the line ending Pharo uses internally (see String class>>#newLine)."
 
-	^ self withLineEndings: String cr
+	^ self withLineEndings: String newLine
 ]
 
 { #category : 'platform conventions' }

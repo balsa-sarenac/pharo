@@ -39,10 +39,10 @@ MenubarMorph class >> closeAll [
 
 { #category : 'class initialization' }
 MenubarMorph class >> initialize [
+	"Opening the menubar in the world is part of starting Morphic (see MorphicInitialization)"
 
-	self showMenubar: true.
-	self install.
-	self reset
+	ShowMenubar := true.
+	self install
 ]
 
 { #category : 'instance creation' }
@@ -53,7 +53,7 @@ MenubarMorph class >> install [
 	self codeChangeAnnouncer weak when: MethodAnnouncement send: #methodAnnouncementReceived: to: self
 ]
 
-{ #category : 'setting' }
+{ #category : 'settings' }
 MenubarMorph class >> menubarSettingOn: aBuilder [
 
 	<systemsettings>
@@ -76,17 +76,26 @@ MenubarMorph class >> methodAnnouncementReceived: anAnnouncement [
 MenubarMorph class >> open [
 	<script>
 
+	self openIn: self currentWorld
+]
+
+{ #category : 'instance creation' }
+MenubarMorph class >> openIn: aWorld [
+	"Open a menubar at the top of aWorld, with the items of its world menu"
+
 	self showMenubar ifFalse: [ ^ self ].
 
 	self new
-		menuBarItems: self currentWorld worldState menuBuilder menuSpec items;
-		open
+		menuBarItems: aWorld worldState menuBuilder menuSpec items;
+		openIn: aWorld
 ]
 
 { #category : 'class initialization' }
 MenubarMorph class >> reset [
+	"Reopen the menubar, to show a changed world menu. Before Morphic's initialization installs a world there is no menubar to reset"
 
 	<script>
+	self currentWorld ifNil: [ ^ self ].
 	self closeAll.
 	self open
 ]
@@ -112,7 +121,7 @@ MenubarMorph >> defaultBorderWidth [
 	^ self theme menubarBorderWidthFor: self
 ]
 
-{ #category : 'initialization' }
+{ #category : 'accessing - defaults' }
 MenubarMorph >> defaultColor [
 	^ self theme menubarFillStyleFor: self
 ]
@@ -152,6 +161,12 @@ MenubarMorph >> newMenuItem [
 
 { #category : 'accessing' }
 MenubarMorph >> open [
+
+	self openIn: self currentWorld
+]
+
+{ #category : 'accessing' }
+MenubarMorph >> openIn: aWorld [
 	self menuBarItems
 		do: [ :each |
 			self
@@ -165,10 +180,10 @@ MenubarMorph >> open [
 				ifTrue: [ self addSeparator ] ].
 	self
 		adhereToTop;
-		openInWorld
+		openInWorld: aWorld
 ]
 
-{ #category : 'recategorized' }
+{ #category : 'events - processing' }
 MenubarMorph >> rejectsEvent: anEvent [
 	(anEvent isMouse and: [ anEvent isMouseDown ]) ifTrue: [ ^ (self submorphs anySatisfy: [ :each | each containsPoint: anEvent cursorPoint ]) not ].
 

@@ -4,6 +4,8 @@ I am a root of hierarchy of commands to run any kind of tests
 Class {
 	#name : 'ClyTestCommand',
 	#superclass : 'ClyCommand',
+	#traits : 'TDebugTestsCommandSupport',
+	#classTraits : 'TDebugTestsCommandSupport classTrait',
 	#category : 'Calypso-SystemPlugins-SUnit-Browser-Commands',
 	#package : 'Calypso-SystemPlugins-SUnit-Browser',
 	#tag : 'Commands'
@@ -24,16 +26,10 @@ ClyTestCommand >> applyCommandResult [
 	self context activeQueryView dataSource runUpdate
 ]
 
-{ #category : 'context menu support' }
+{ #category : 'accessing' }
 ClyTestCommand >> iconName [
 
 	^self testResult iconName
-]
-
-{ #category : 'execution' }
-ClyTestCommand >> notifyUserAboutResults: testResult with: message [
-
-	GrowlMorph showTestResult: testResult with: message
 ]
 
 { #category : 'tests' }

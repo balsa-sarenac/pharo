@@ -73,12 +73,6 @@ ReRenameClassDriver2 >> createAndSetNewRefactoring [
 	refactoring newName: newName
 ]
 
-{ #category : 'actions' }
-ReRenameClassDriver2 >> hasFailedBehaviorPreservingPreconditions [
-		
-	^ refactoring failedBreakingChangePreconditions notEmpty 
-]
-
 { #category : 'initialization' }
 ReRenameClassDriver2 >> initialize [
 
@@ -121,6 +115,25 @@ ReRenameClassDriver2 >> oldName [
 { #category : 'accessing' }
 ReRenameClassDriver2 >> oldName: aString [ 
 	oldName := aString
+]
+
+{ #category : 'actions' }
+ReRenameClassDriver2 >> previewFor: aString [
+	"Use a fresh driver so an obsolete preview cannot mutate the current model."
+
+	| previewDriver result |
+	previewDriver := self class new
+		oldName: oldName;
+		newName: aString;
+		scopes: scopes;
+		yourself.
+	result := ReClassRenamePreview new driver: previewDriver; yourself.
+	previewDriver createAndSetNewRefactoring.
+	result errorMessage: previewDriver checkApplicabilityPreconditions.
+	result errorMessage ifNil: [
+		result warning: previewDriver checkBehaviorPreconditions.
+		result compositeChange: previewDriver refactoring privateTransform ].
+	^ result
 ]
 
 { #category : 'validation' }

@@ -1,24 +1,14 @@
+"
+Runs test.
+"
 Class {
 	#name : 'SycRunTestCommand',
 	#superclass : 'SycSourceCodeRefactoringCommand',
+	#traits : 'TDebugTestsCommandSupport',
+	#classTraits : 'TDebugTestsCommandSupport classTrait',
 	#category : 'SystemCommands-SourceCodeCommands',
 	#package : 'SystemCommands-SourceCodeCommands'
 }
-
-{ #category : 'testing' }
-SycRunTestCommand class >> canBeExecutedInContext: aToolContext [
-
-	^ aToolContext isMethodSelected not and: [ aToolContext isTestMethodSelected ]
-]
-
-{ #category : 'activation' }
-SycRunTestCommand class >> methodEditorShorcutActivation [
-
-	<classAnnotation>
-	^ ClyShortcutActivation
-		  by: $e meta , $t meta
-		  for: ClyTextEditorContext
-]
 
 { #category : 'converting' }
 SycRunTestCommand >> asRefactorings [
@@ -26,26 +16,24 @@ SycRunTestCommand >> asRefactorings [
 	^ {  }
 ]
 
-{ #category : 'accessing' }
-SycRunTestCommand >> description [
+{ #category : 'testing' }
+SycRunTestCommand >> canBeExecuted [
 
-	^ 'Runs test.'
+	^ self context isMethodSelected not and: [ self context isTestMethodSelected ]
 ]
 
 { #category : 'execution' }
 SycRunTestCommand >> executeRefactoring [
 
-	| selector testClasses |
+	| selector testClasses suite |
 	selector := self method selector.
 	testClasses := self method methodClass isAbstract
 					   ifTrue: [ self method methodClass allSubclasses ]
 					   ifFalse: [ { self method methodClass } ].
 
-	testClasses do: [ :concreteClass |
-		| testResult |
-		testResult := concreteClass debug: selector.
-		testResult updateResultsInHistory.
-		GrowlMorph showTestResult: testResult with: selector ]
+	suite := TestSuite named: selector.
+	testClasses do: [ :concreteClass | suite addTests: (concreteClass suiteForSelector: selector) tests ].
+	self debugSuite: suite named: selector
 ]
 
 { #category : 'accessing' }

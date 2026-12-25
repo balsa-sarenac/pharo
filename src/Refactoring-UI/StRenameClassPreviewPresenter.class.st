@@ -1,7 +1,13 @@
 "
-I am a tool for previewing the changes produced by a class rename refactoring. I allow the user to enter a new name, choose the refactoring scope, and inspect the resulting changes. The preview is updated live as the user edits the new name and enables the Apply button only when the name is valid and the refactoring can be applied.
+I preview a class rename and let the user choose which changes to apply.
 
-I am responsible for keeping track of the selected changes. When the user selects a change, I display a diff between its old and new versions. When behavior-preserving preconditions are detected, I display the corresponding warning and provide the user with a way to browse the affected methods.
+Computing a preview can take time, so I run it in the background after a short typing pause. Only one computation runs at a time. If the user keeps typing, I keep only the latest pending request.
+
+refreshPreview: stores a computation block in pendingPreview. That block asks the driver for a preview and returns another block that displays the result. startNextPreview runs the computation in the background, then sends the returned block to the UI thread. Once that block finishes, it starts the latest pending computation, if any.
+
+Each request has a token. publishPreview:named:request: displays a result only if its token still matches previewRequest. Editing the name or closing the dialog invalidates the token, so an older result cannot replace the current preview.
+
+Apply stays disabled until the current preview is ready. I also show validation errors and warnings about changes in behavior.
 "
 Class {
 	#name : 'StRenameClassPreviewPresenter',
@@ -18,7 +24,6 @@ Class {
 		'scopeDropList',
 		'buttonOk',
 		'buttonCancel',
-		'compositeChange',
 		'refactoring',
 		'name',
 		'newNameLabel',
@@ -34,7 +39,9 @@ Class {
 		'behaviorWarningTitle',
 		'behaviorMessageLabel',
 		'buttonBrowseMethod',
-		'updateProcess'
+		'previewRequest',
+		'previewRunning',
+		'pendingPreview'
 	],
 	#category : 'Refactoring-UI-UI',
 	#package : 'Refactoring-UI',
@@ -43,34 +50,20 @@ Class {
 
 { #category : 'instance creation' }
 StRenameClassPreviewPresenter class >> withChanges: changes scopes: scopes [
-	
+
 	^ self new
 		  changesFrom: changes scopes: scopes;
 		  yourself
 ]
 
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameClassPreviewPresenter >> accept [
-	
-	(self okToChange not or: [ selectedChanges isEmptyOrNil ]) ifTrue: [
-		self application newInform 
-				title: 'No changes to apply.';
-				acceptLabel: 'Close this!';
-				openDialog.
-		
-		self closeWindow ].
+
+	(nameIsValid and: [ self isPreviewPending not and: [ selectedChanges isEmptyOrNil not ] ])
+		ifFalse: [ ^ self ].
 	self performChanges.
 	self updateGlobalActiveScope.
 	self closeWindow
-]
-
-{ #category : 'action' }
-StRenameClassPreviewPresenter >> addBehaviorPanel [
-
-	behaviorMessageLabel label: driver checkBehaviorPreconditions.
-	
-	(topLayout children includes: behaviorPanel)
-		ifFalse: [ topLayout add: behaviorPanel expand: false ]
 ]
 
 { #category : 'accessing' }
@@ -93,14 +86,6 @@ StRenameClassPreviewPresenter >> buildDiffFor: aChange [
 ]
 
 { #category : 'accessing' }
-StRenameClassPreviewPresenter >> buildLeftSideDiff [
-
-	diffPresenter
-		leftText: (Smalltalk classNamed: driver oldName) definitionString;
-		rightText: ''
-]
-
-{ #category : 'accessing' }
 StRenameClassPreviewPresenter >> buttonOk [
 	^ buttonOk
 ]
@@ -120,9 +105,6 @@ StRenameClassPreviewPresenter >> changes [
 { #category : 'initialization' }
 StRenameClassPreviewPresenter >> changesFrom: aCompositeChange [
 
-	compositeChange := aCompositeChange.
-	"we keep the composite because we want to use it for performing changes later on."
-	
 	changes := aCompositeChange changesToDisplayIn: self.
 	self updateScopeList.
 	self updateChanges.
@@ -136,8 +118,23 @@ StRenameClassPreviewPresenter >> changesFrom: aCompositeChange scopes: aCollecti
 	self changesFrom: aCompositeChange.
 ]
 
-{ #category : 'action' }
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> clearPreview [
+
+	nameIsValid := false.
+	changes := nil.
+	validationLabel label: ''.
+	buttonOk disable.
+	diffPresenter leftText: ''; rightText: ''.
+	self hideBehaviorPanel.
+	self updateChanges.
+	self updateTablePresenter
+]
+
+{ #category : 'actions' }
 StRenameClassPreviewPresenter >> closeWindow [
+
+	self invalidatePreview.
 
 	self withWindowDo: [ :window | window close ]
 ]
@@ -149,17 +146,17 @@ StRenameClassPreviewPresenter >> connectPresenters [
 		selection selectedItem ifNotNil: [
 			self buildDiffFor: selection selectedItem ] ].
 
-	scopeDropList whenSelectedItemChangedDo: [ :scope | 
-			self 
-				updateActiveScope; 
-				updateChanges; 
+	scopeDropList whenSelectedItemChangedDo: [ :scope |
+			self
+				updateActiveScope;
+				updateChanges;
 				updateTablePresenter ].
 
 	buttonCancel action: [ self closeWindow ].
 	buttonOk action: [ self accept ] .
 	buttonBrowseMethod action: [ self browseMethods ].
-	
-	newNameInput whenTextChangedDo: [ :text | self schedulePreviewUpdate: text ] .
+
+	newNameInput whenTextChangedDo: [ :text | self refreshPreview: text ] .
 	newNameInput whenSubmitDo: [ :text | self accept ]
 ]
 
@@ -172,38 +169,38 @@ StRenameClassPreviewPresenter >> defaultKeyboardFocus [
 { #category : 'layout' }
 StRenameClassPreviewPresenter >> defaultLayout [
 	| scopesLayout nameLayout inputLayout behaviorHeaderLayout |
-	
+
 	scopesLayout := SpBoxLayout newLeftToRight
 		vAlignCenter;
 		spacing: 5;
 		add: scopeLabel expand: false;
 		add: scopeDropList;
 		yourself.
-		
-	inputLayout := SpBoxLayout newTopToBottom 
+
+	inputLayout := SpBoxLayout newTopToBottom
 		spacing: 2;
 		add: newNameInput expand: false;
-		add: validationLabel expand: false; 
-		yourself. 
-		
-	nameLayout := SpBoxLayout newLeftToRight 
+		add: validationLabel expand: false;
+		yourself.
+
+	nameLayout := SpBoxLayout newLeftToRight
 		spacing: 5;
-		add:newNameLabel expand: false; 
+		add:newNameLabel expand: false;
 		add: inputLayout;
 		yourself.
-		
-	topLayout := SpBoxLayout newTopToBottom 
+
+	topLayout := SpBoxLayout newTopToBottom
 		spacing: 10;
 		add: nameLayout expand: false;
 		yourself.
-		
-	behaviorHeaderLayout := SpBoxLayout newLeftToRight 
+
+	behaviorHeaderLayout := SpBoxLayout newLeftToRight
 		vAlignCenter;
 		spacing: 5;
 		add: behaviorWarningIcon expand: false;
 		add: behaviorWarningTitle expand: false;
 		yourself.
-		
+
 	behaviorLayout := SpBoxLayout newTopToBottom
 		spacing: 4;
 		add: behaviorHeaderLayout;
@@ -211,7 +208,7 @@ StRenameClassPreviewPresenter >> defaultLayout [
 		add: buttonBrowseMethod expand: false;
 		yourself.
 	behaviorPanel layout: behaviorLayout.
-	
+
 	mainLayout := SpBoxLayout newTopToBottom
 		spacing: 10;
 		add: topLayout expand: false;
@@ -221,6 +218,12 @@ StRenameClassPreviewPresenter >> defaultLayout [
 		yourself.
 
 	^ mainLayout
+]
+
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> dispatchPreview: aBlock [
+
+	self application defer: aBlock
 ]
 
 { #category : 'accessing' }
@@ -234,32 +237,27 @@ StRenameClassPreviewPresenter >> globalActiveScope [
 	^ ScopesManager activeScope
 ]
 
-{ #category : 'action' }
-StRenameClassPreviewPresenter >> hasWarning [
-
-	^ driver notNil and: [ driver hasFailedBehaviorPreservingPreconditions ]
-]
-
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameClassPreviewPresenter >> hideBehaviorPanel [
-	
+
+	topLayout ifNil: [ ^ self ].
+
 	(topLayout children includes: behaviorPanel)
 		ifFalse: [ ^ self ].
-		
+
 	topLayout remove: behaviorPanel.
-		self rebuildLayout 
+		self rebuildLayout
 ]
 
 { #category : 'initialization' }
 StRenameClassPreviewPresenter >> initializeDialogWindow: aDialogWindowPresenter [
 
 	| applyButton |
+	aDialogWindowPresenter whenClosedDo: [ self invalidatePreview ].
 	aDialogWindowPresenter addButton: 'Cancel' do: [ :presenter |
-			self terminateUpdateProcess.
 			presenter close ].
 
 	applyButton := aDialogWindowPresenter addDefaultButton: 'Apply' do: [ :presenter |
-			               self terminateUpdateProcess.
 			               self accept.
 			               presenter close ].
 
@@ -285,39 +283,56 @@ StRenameClassPreviewPresenter >> initializePresenters [
 	scopeLabel := self newLabel label: 'Scope '.
 	scopeDropList := self newDropList.
 	scopeDropList display: [ :scope | scope description ].
-	
+
 	buttonOk := self newButton
-		label: 'Accept';
+		label: 'Apply';
 		icon: (self iconNamed: #smallOk).
 
 	buttonCancel := self newButton
 		label: 'Cancel';
 		icon: (self iconNamed: #smallCancel) .
-		
-	newNameLabel := self newLabel label: 'Selector'.
+
+	newNameLabel := self newLabel label: 'New name'.
 	newNameInput := self newTextInput.
-	
-	validationLabel := self newLabel label: '' .
-	
-	behaviorWarningIcon := self newImage image: (self iconNamed: #warningIcon) .
+
+	validationLabel := self newLabel
+		label: '';
+		addStyle: 'dim';
+		yourself.
+
+	behaviorWarningIcon := self newImage image: (self iconNamed: #warning) .
 	behaviorWarningTitle := self newLabel label: 'Behavior-preserving warnings' .
 	behaviorMessageLabel := self newLabel label: ''.
 	behaviorPanel := SpPresenter new .
-	nameIsValid := false. 
-	
+	nameIsValid := false.
+
 	buttonBrowseMethod := self newButton
 		label: 'Browse affected methods';
 		icon: (self iconNamed: #search)
 ]
 
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> invalidatePreview [
+
+	"Invalidate queued completions. Running computations own isolated models."
+	previewRequest := nil.
+	pendingPreview := nil
+]
+
+{ #category : 'testing' }
+StRenameClassPreviewPresenter >> isPreviewPending [
+
+	^ previewRequest isNotNil
+]
+
 { #category : 'accessing' }
-StRenameClassPreviewPresenter >> name [ 
+StRenameClassPreviewPresenter >> name [
 	^ name
 ]
 
 { #category : 'accessing' }
 StRenameClassPreviewPresenter >> name: aName [
-	
+
 	name := aName.
 	newNameInput text: aName
 ]
@@ -328,9 +343,9 @@ StRenameClassPreviewPresenter >> newNameInput [
 	^ newNameInput
 ]
 
-{ #category : 'action' }
+{ #category : 'actions' }
 StRenameClassPreviewPresenter >> performChanges [
-	"the following behavior should not be kept in the UI. 
+	"the following behavior should not be kept in the UI.
 	It should be moved to the driver or the refactoring itself because the driver is a model of interaction.
 	May be this should be in the refactoring."
 
@@ -341,23 +356,66 @@ StRenameClassPreviewPresenter >> performChanges [
 		run
 ]
 
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> publishPreview: result named: aString request: request [
+
+	previewRequest == request ifFalse: [ ^ self ].
+	previewRequest := nil.
+	[
+		result errorMessage ifNotNil: [
+			self clearPreview.
+			validationLabel label: result errorMessage.
+			^ self ].
+		driver := result driver.
+		name := aString.
+		changes := result compositeChange changesToDisplayIn: self.
+		result warning ifNotNil: [
+			behaviorMessageLabel label: result warning.
+			topLayout ifNotNil: [ topLayout add: behaviorPanel expand: false ] ].
+		self updateChanges.
+		self updateTablePresenter.
+		validationLabel label: ''.
+		nameIsValid := true.
+		self updateOkButtonState
+	] on: Error do: [ :error |
+		self clearPreview.
+		validationLabel label: error messageText
+	]
+]
+
 { #category : 'accessing' }
-StRenameClassPreviewPresenter >> refactoring: aRenameClassRefactoring [ 
+StRenameClassPreviewPresenter >> refactoring: aRenameClassRefactoring [
 	refactoring := aRenameClassRefactoring
 ]
 
-{ #category : 'initialization' }
-StRenameClassPreviewPresenter >> schedulePreviewUpdate: aString [
-	"Use a short delay to avoid updating the preview on every keystroke while keeping the UI responsive."
+{ #category : 'update' }
+StRenameClassPreviewPresenter >> refreshPreview: aString [
 
-	updateProcess ifNotNil: [ updateProcess terminate ].
+	| request previewDriver |
+	self invalidatePreview.
+	self clearPreview.
+	(aString isEmpty or: [ aString = driver oldName asString ]) ifTrue: [ ^ self ].
+	request := Object new.
+	previewRequest := request.
+	previewDriver := driver.
+	validationLabel label: 'Preparing preview...'.
+	pendingPreview := [
+		previewRequest == request
+		ifFalse: [ [ ] ]
+		ifTrue: [
+			| result |
+			result := [
+				previewDriver previewFor: aString
+			] on: Error do: [ :error |
+				ReClassRenamePreview new errorMessage: error messageText; yourself ].
+			[ self publishPreview: result named: aString request: request ] ] ].
+	self startNextPreview
+]
 
-	updateProcess := [
-		                 200 milliSeconds wait.
-		                 self application defer: [
-				                 self validateName: aString.
-				                 self updateBehaviorPanelVisibility: aString.
-				                 self updateName ] ] fork
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> schedulePreview: aBlock [
+
+	[ 150 milliSeconds wait. aBlock value ] forkAt: Processor userBackgroundPriority
 ]
 
 { #category : 'accessing' }
@@ -373,12 +431,21 @@ StRenameClassPreviewPresenter >> selectorInput [
 	^ newNameInput
 ]
 
-{ #category : 'accessing' }
-StRenameClassPreviewPresenter >> terminateUpdateProcess [
+{ #category : 'private' }
+StRenameClassPreviewPresenter >> startNextPreview [
 
-	updateProcess ifNotNil: [ 
-		updateProcess terminate.
-		updateProcess := nil ]
+	| computation |
+	(previewRunning == true or: [ pendingPreview isNil ]) ifTrue: [ ^ self ].
+	computation := pendingPreview.
+	pendingPreview := nil.
+	previewRunning := true.
+	self schedulePreview: [
+		| publication |
+		publication := computation value.
+		self dispatchPreview: [
+			[ publication value ] ensure: [
+				previewRunning := false.
+				self startNextPreview ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -392,29 +459,17 @@ StRenameClassPreviewPresenter >> updateActiveScope [
 	activeScope := scopeDropList selectedItem asRBEnvironment
 ]
 
-{ #category : 'action' }
-StRenameClassPreviewPresenter >> updateBehaviorPanelVisibility: aString [
-
-	mainLayout ifNil: [ ^ self ].
-	
-	driver newName: aString .
-	
-	self hasWarning 
-		ifTrue: [ self addBehaviorPanel ]
-		ifFalse: [ self hideBehaviorPanel ]
-]
-
 { #category : 'update' }
 StRenameClassPreviewPresenter >> updateChanges [
 
-	changes ifNil: [ changesInScope := OrderedCollection new. 
-		selectedChanges := OrderedCollection new ] 
+	changes ifNil: [ changesInScope := OrderedCollection new.
+		selectedChanges := OrderedCollection new ]
 
-	ifNotNil: [ 
+	ifNotNil: [
 		changesInScope := changes select: [ :change |
 							change isInScope: activeScope ].
 		selectedChanges := OrderedCollection withAll: changesInScope ]
-	
+
 ]
 
 { #category : 'update' }
@@ -424,27 +479,6 @@ StRenameClassPreviewPresenter >> updateGlobalActiveScope [
 ]
 
 { #category : 'update' }
-StRenameClassPreviewPresenter >> updateName [
-
-	name := newNameInput text.
-	
-	nameIsValid 
-		ifFalse: [ 
-			changes := nil.
-			compositeChange := nil.
-			self buildLeftSideDiff .
-			buttonOk disable]
-		
-		ifTrue: [ 
-			compositeChange := driver refactoring privateTransform .
-			changes := compositeChange changesToDisplayIn: self .
-			buttonOk enable] .
-		
-	self updateChanges .
-	self updateTablePresenter
-]
-
-{ #category : 'initialization' }
 StRenameClassPreviewPresenter >> updateOkButtonState [
 
 	nameIsValid
@@ -456,7 +490,7 @@ StRenameClassPreviewPresenter >> updateOkButtonState [
 StRenameClassPreviewPresenter >> updateScopeList [
 
 	scopeDropList items: scopes.
-	self globalActiveScope 
+	self globalActiveScope
 		ifNotNil: [ :scope | scopeDropList selectItem: scope ]
 		ifNil: [ scopeDropList selectFirst ]
 ]
@@ -469,31 +503,12 @@ StRenameClassPreviewPresenter >> updateTablePresenter [
 ]
 
 { #category : 'accessing' }
-StRenameClassPreviewPresenter >> validateName: aString [
-
-	| message |
-	driver newName: aString.
-	driver createAndSetNewRefactoring.
-	message := driver checkApplicabilityPreconditions.
-
-	message
-		ifNil: [
-				nameIsValid := true.
-				validationLabel label: '' ]
-		ifNotNil: [
-				nameIsValid := false.
-				validationLabel 
-					label: message;
-					addStyle: 'headerError' ]
-]
-
-{ #category : 'accessing' }
 StRenameClassPreviewPresenter >> validationLabel [
 	^ validationLabel
 ]
 
 { #category : 'accessing' }
-StRenameClassPreviewPresenter >> windowTitle [ 
-	
+StRenameClassPreviewPresenter >> windowTitle [
+
 	^ 'Refactoring changes'
 ]

@@ -1,9 +1,9 @@
 "
-I'm a simple command to inspect any AST node.
+Inspects the selected AST node
 "
 Class {
 	#name : 'SycInspectNodeCommand',
-	#superclass : 'SycSourceCodeCmCommand',
+	#superclass : 'SycSourceCodeCommand',
 	#category : 'SystemCommands-SourceCodeCommands',
 	#package : 'SystemCommands-SourceCodeCommands'
 }
@@ -11,25 +11,19 @@ Class {
 { #category : 'testing' }
 SycInspectNodeCommand >> canBeExecuted [
 
-	^ self context lastSelectedSourceNode notNil
+	^ self context lastSelectedSourceNode isNotNil
 ]
 
-{ #category : 'accessing' }
-SycInspectNodeCommand >> description [
-
-	^ 'Inspects the selected AST node'
-]
-
-{ #category : 'execution' }
+{ #category : 'executing' }
 SycInspectNodeCommand >> execute [
 
 	self context lastSelectedSourceNode inspect
 ]
 
 { #category : 'accessing' }
-SycInspectNodeCommand >> icon [
+SycInspectNodeCommand >> iconName [
 
-	^ self iconNamed: #smallInspectIt
+	^ #smallInspectIt
 ]
 
 { #category : 'accessing' }

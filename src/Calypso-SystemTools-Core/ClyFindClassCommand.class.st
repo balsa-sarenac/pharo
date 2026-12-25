@@ -15,6 +15,18 @@ Class {
 }
 
 { #category : 'execution' }
+ClyFindClassCommand >> classQuery [
+
+	| packages sortedClasses |
+	sortedClasses := ClyAllClassesQuery sorted.
+	packages := self context selectedPackages.
+	packages ifEmpty: [ ^ sortedClasses ].
+	^ ClyQuery
+		  unionFrom: (Package prepareClassQueriesFrom: packages in: self browser navigationEnvironment)
+		  as: sortedClasses requiredResult
+]
+
+{ #category : 'execution' }
 ClyFindClassCommand >> executeRefactoring [
 
 	self browser selectClass: class
@@ -32,25 +44,13 @@ ClyFindClassCommand >> isAvailableInMenuOf: aToolContext [
 ]
 
 { #category : 'accessing' }
-ClyFindClassCommand >> menuGroup [
-
-	^ ClyQueryMenuGroup
-]
-
-{ #category : 'accessing' }
 ClyFindClassCommand >> name [
 	^'Find class'
-]
-
-{ #category : 'accessing' }
-ClyFindClassCommand >> order [
-
-	^ 1000
 ]
 
 { #category : 'execution' }
 ClyFindClassCommand >> prepareFullExecution [
 
 	super prepareFullExecution.
-	class := self context requestSingleClass: 'Choose class'
+	class := self context requestSingleClass: 'Choose class' fromQuery: self classQuery
 ]

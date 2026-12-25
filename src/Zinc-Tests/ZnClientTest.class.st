@@ -10,12 +10,7 @@ ZnClientTest >> smallHtmlUrl [
 	^ 'http://zn.stfx.eu/zn/small.html' asZnUrl
 ]
 
-{ #category : 'accessing' }
-ZnClientTest >> t3EasyGeoIPUrl [
-	^ 'http://easy.t3-platform.net/rest/geo-ip' asZnUrl
-]
-
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testConnectionClose [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -30,7 +25,7 @@ ZnClientTest >> testConnectionClose [
 		self assert: client connection isNil ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testConnectionCloseOnReuseTimeout [
 	| client firstSocket secondSocket|
 	client := ZnClient new.
@@ -48,7 +43,7 @@ ZnClientTest >> testConnectionCloseOnReuseTimeout [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testConstruction [
 	| client |
 	(client := ZnClient new)
@@ -66,7 +61,21 @@ ZnClientTest >> testConstruction [
 	self assert: (client request headers at: 'X-token') equals: 'ABCDEF'
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
+ZnClientTest >> testContentReader [
+
+	| client result |
+	self withServerDo: [ :server |
+		server onRequestRespond: [ :request | ZnResponse ok: (ZnEntity text: 'BE') ].
+		result := (client := ZnClient new)
+			          url: server localUrl;
+			          contentReader: [ :entity | entity contents reversed ];
+			          get.
+		self assert: result equals: 'EB'.
+		client close ]
+]
+
+{ #category : 'tests' }
 ZnClientTest >> testCookies [
 	| client |
 	self
@@ -99,7 +108,7 @@ ZnClientTest >> testCookies [
 			client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testCustomUserAgentString [
 	self withServerDo: [ :server | | client |
 		"change ZnClient's local options"
@@ -135,7 +144,7 @@ ZnClientTest >> testCustomUserAgentString [
 		 ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testDownloadSmallHTML [
 	| client |
 	ZnFileSystemUtils deleteIfExists: self smallHtmlUrl pathSegments last.
@@ -162,7 +171,7 @@ ZnClientTest >> testDownloadSmallHTML [
 	ZnFileSystemUtils deleteIfExists: self smallHtmlUrl pathSegments last
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetAfterPost [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -194,7 +203,7 @@ ZnClientTest >> testGetAfterPost [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetForm [
 	| client |
 	self withServerDo: [ :server |
@@ -209,27 +218,7 @@ ZnClientTest >> testGetForm [
 		self assert: (client contents includesSubstring: 'secret') ]
 ]
 
-{ #category : 'testing' }
-ZnClientTest >> testGetGeoIP [
-	| result client |
-	result := (client := ZnClient new)
-		systemPolicy;
-		url: self t3EasyGeoIPUrl;
-		queryAt: 'address' put: '81.83.7.35';
-		accept: ZnMimeType applicationJson;
-		contentReader: [ :entity |
-					self class environment
-						at: #NeoJSONReader
-						ifPresent: [ :parserClass | parserClass fromString: entity contents ]
-						ifAbsent: [ ^ self ] ];
-		ifFail: [ ^ self fail ];
-		get.
-	self assert: result isDictionary.
-	self assert: (result at: #country) equals: 'BE'.
-	client close
-]
-
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetLargeWideStringHTML [
 	| client text |
 	text := '<html>{1}<h1>Czech in Czech is {2}e{3}tina.</h1>{1}</html>'
@@ -247,7 +236,7 @@ ZnClientTest >> testGetLargeWideStringHTML [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTML [
 	| client |
 	(client := ZnClient new)
@@ -262,7 +251,7 @@ ZnClientTest >> testGetSmallHTML [
 	self deny: client isConnected
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTMLBinary [
 	| client html bytes |
 	(client := ZnClient new)
@@ -286,7 +275,7 @@ ZnClientTest >> testGetSmallHTMLBinary [
 	client close
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTMLOneShot [
 	| client |
 	(client := ZnClient new)
@@ -299,7 +288,7 @@ ZnClientTest >> testGetSmallHTMLOneShot [
 	self deny: client isConnected
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTMLStreaming [
 	| client result contents |
 	result := (client := ZnClient new)
@@ -315,7 +304,7 @@ ZnClientTest >> testGetSmallHTMLStreaming [
 	client close
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTMLTwice [
 	| client |
 	(client := ZnClient new)
@@ -333,7 +322,7 @@ ZnClientTest >> testGetSmallHTMLTwice [
 	client close
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetSmallHTMLUrlConstruction [
 	| client |
 	(client := ZnClient new)
@@ -347,7 +336,7 @@ ZnClientTest >> testGetSmallHTMLUrlConstruction [
 	client close
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetStreamingConnectionClose [
 	self withServerDo: [ :server |
 		| client result contents |
@@ -368,7 +357,7 @@ ZnClientTest >> testGetStreamingConnectionClose [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testGetWideStringHTML [
 	| client text |
 	text := '<html><h1>Czech is in Czech {1}e{2}tina.</h1></html>' format: { 269 asCharacter. 353 asCharacter}.
@@ -382,7 +371,7 @@ ZnClientTest >> testGetWideStringHTML [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testHeadSmallHTML [
 	| client |
 	self withServerDo: [ :server |
@@ -396,7 +385,7 @@ ZnClientTest >> testHeadSmallHTML [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testIfFailNonExistingHost [
 	| client |
 	"Note that when there is an HTTP proxy set, there will be no direct Error"
@@ -413,7 +402,7 @@ ZnClientTest >> testIfFailNonExistingHost [
 	self fail
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testIfFailNotFound [
 	| client |
 	(client := ZnClient new)
@@ -429,7 +418,7 @@ ZnClientTest >> testIfFailNotFound [
 	self fail
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testIfFailWrongType [
 	| client |
 	(client := ZnClient new)
@@ -443,7 +432,7 @@ ZnClientTest >> testIfFailWrongType [
 	self fail
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testIfModifiedSinceNotModified [
 	| client  response |
 	(client := ZnClient new) host: 'stfx.eu'.
@@ -457,7 +446,7 @@ ZnClientTest >> testIfModifiedSinceNotModified [
 		self assert: response hasEntity not ] ensure: [ client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testJsonRESTGet [
 	| client |
 	self class environment at: #STONJSON ifAbsent: [ ^ self skip ].
@@ -474,7 +463,7 @@ ZnClientTest >> testJsonRESTGet [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testJsonRESTPost [
 	| client |
 	self class environment at: #STONJSON ifAbsent: [ ^ self skip ].
@@ -493,7 +482,7 @@ ZnClientTest >> testJsonRESTPost [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testLogging [
 	| client logEventCollection count |
 	logEventCollection := OrderedCollection new.
@@ -512,7 +501,7 @@ ZnClientTest >> testLogging [
 	self assert: logEventCollection anyOne clientId equals: #C1
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testOptions [
 	| client |
 	self withServerDo: [ :server |
@@ -531,7 +520,7 @@ ZnClientTest >> testOptions [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPatch [
 	| client |
 	self withServerDo: [ :server |
@@ -550,7 +539,7 @@ ZnClientTest >> testPatch [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPostForm [
 	| client |
 	self withServerDo: [ :server |
@@ -565,7 +554,7 @@ ZnClientTest >> testPostForm [
 		self assert: (client contents includesSubstring: 'secret') ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPostMultipart [
 	| client filename |
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.txt'.
@@ -584,7 +573,7 @@ ZnClientTest >> testPostMultipart [
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.txt'
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPostMultipartBinary [
 	| client filename |
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.bin'.
@@ -603,7 +592,7 @@ ZnClientTest >> testPostMultipartBinary [
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.bin'
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPostMultipartNonASCII [
 	| client filename |
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.txt'.
@@ -622,7 +611,7 @@ ZnClientTest >> testPostMultipartNonASCII [
 	ZnFileSystemUtils deleteIfExists: 'testPostMultiPart.txt'
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPostTwice [
 	| client |
 	self withServerDo: [ :server |
@@ -641,7 +630,7 @@ ZnClientTest >> testPostTwice [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testPrepareRequest [
 	| client |
 	self withServerDo: [ :server |
@@ -661,7 +650,7 @@ ZnClientTest >> testPrepareRequest [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testProgress [
 	"[ :bar |
 		bar title: 'Downloading Sources...'.
@@ -684,7 +673,7 @@ ZnClientTest >> testProgress [
 		raise: HTTPProgress
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testProgressNoIfFail [
 	self
 		should: [
@@ -696,22 +685,7 @@ ZnClientTest >> testProgressNoIfFail [
 		raise: HTTPProgress
 ]
 
-{ #category : 'testing' }
-ZnClientTest >> testQueryGoogle [
-	| client |
-	(client := ZnClient new)
-		http;
-		host: 'www.google.com';
-		addPath: 'search';
-		queryAt: 'q' put: 'Pharo Smalltalk';
-		get.
-	self assert: client isSuccess.
-	self assert: (client response contentType matches: ZnMimeType textHtml).
-	self assert: (client contents includesSubstring: 'pharo.org').
-	client close
-]
-
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRedirect [
 	| client response target |
 	target := 'http://zn.stfx.eu'.
@@ -729,11 +703,11 @@ ZnClientTest >> testRedirect [
 			beOneShot;
 			maxNumberOfRedirects: 0;
 			get: target;
-			response ] on: ZnTooManyRedirects do: [ :exception | exception resume ].
+			response ] on: ZnTooManyRedirects do: [ :exception | exception resume: #doNotRetry ].
 	self assert: response isRedirect
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRedirectDontFollow [
 	| client target |
 	target := 'http://zn.stfx.eu'.
@@ -748,7 +722,7 @@ ZnClientTest >> testRedirectDontFollow [
 	client close
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRedirectWithCookies [
 	self withServerDo: [ :server | | client cookie |
 		server onRequestRespond: [ :request |
@@ -770,7 +744,7 @@ ZnClientTest >> testRedirectWithCookies [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRedirectWithCustomHeader [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -793,7 +767,7 @@ ZnClientTest >> testRedirectWithCustomHeader [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRelativeRedirect [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -811,7 +785,7 @@ ZnClientTest >> testRelativeRedirect [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRelativeRedirect307 [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -831,7 +805,7 @@ ZnClientTest >> testRelativeRedirect307 [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testRelativeRedirectUp [
 	self withServerDo: [ :server | | client |
 		server onRequestRespond: [ :request |
@@ -849,7 +823,7 @@ ZnClientTest >> testRelativeRedirectUp [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testSpecialPosts [
 	self withServerDo: [ :server |
 		{ ZnEntity with: 'A'. ZnEntity with: #[ 42 ]. ZnEntity with: ''. ZnEntity with: #[ ] }
@@ -873,7 +847,7 @@ ZnClientTest >> testSpecialPosts [
 				self assert: (each isEmpty or: [client contents includesSubstring: each printString ]) ] ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testTimeout [
 	self withServerDo: [ :server |
 		self
@@ -887,7 +861,7 @@ ZnClientTest >> testTimeout [
 			raise: ConnectionTimedOut ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testUploadSmallDocument [
 	self withServerDo: [ :server | | client contents path |
 		path := ZnFileSystemUtils fullNameFor: 'small.txt'.
@@ -910,7 +884,7 @@ ZnClientTest >> testUploadSmallDocument [
 		ZnFileSystemUtils deleteIfExists: 'small.txt' ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testUsernamePassword [
 	self withServerDo: [ :server | | client |
 		server authenticator: (ZnBasicAuthenticator username: 'foo' password: 'secret').
@@ -928,7 +902,7 @@ ZnClientTest >> testUsernamePassword [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testUsernamePasswordInUserInfo [
 	self withServerDo: [ :server | | url client |
 		server authenticator: (ZnBasicAuthenticator username: 'foo' password: 'secret').
@@ -941,7 +915,7 @@ ZnClientTest >> testUsernamePasswordInUserInfo [
 		client close ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'tests' }
 ZnClientTest >> testUsernamePasswordTwice [
 	self withServerDo: [ :server | | client |
 		server authenticator: (ZnBasicAuthenticator username: 'foo' password: 'secret').

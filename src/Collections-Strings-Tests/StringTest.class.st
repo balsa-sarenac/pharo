@@ -1324,6 +1324,26 @@ StringTest >> testIncludesElementIsNotThere [
 	self deny: (self empty includes: self elementNotInForOccurrences)
 ]
 
+{ #category : 'tests - includes' }
+StringTest >> testIncludesInOrder [
+
+	self assert: ('StDebugger' includesInOrder: 'SDe').
+	self assert: ('aab' includesInOrder: 'ab').
+	self assert: ('StDebugger' includesInOrder: '').
+	self deny: ('StDebugger' includesInOrder: 'sde').
+	self deny: ('ba' includesInOrder: 'ab').
+	self deny: ('ab' includesInOrder: 'abc').
+	self deny: ('' includesInOrder: 'a')
+]
+
+{ #category : 'tests - includes' }
+StringTest >> testIncludesInOrderCaseInsensitive [
+
+	self assert: ('StDebugger' includesInOrder: 'sde' caseSensitive: false).
+	self assert: ('StDebugger' includesInOrder: 'SDE' caseSensitive: false).
+	self deny: ('StDebugger' includesInOrder: 'sdx' caseSensitive: false)
+]
+
 { #category : 'tests' }
 StringTest >> testIncludesSubstring [
 
@@ -2079,18 +2099,18 @@ StringTest >> testWithInternalLineEndings [
 
 	{
 		'abc' -> 'abc'.
-		'abc', String cr -> ('abc', String cr).
-		'abc', String lf -> ('abc', String cr).
-		'abc', String crlf -> ('abc', String cr).
-		String cr, 'abc' -> (String cr, 'abc').
-		String lf, 'abc' -> (String cr, 'abc').
-		String crlf, 'abc' -> (String cr, 'abc').
-		'abc', String cr, String cr, 'abc' -> ('abc', String cr, String cr, 'abc').
-		'abc', String lf, String lf, 'abc' -> ('abc', String cr, String cr, 'abc').
-		'abc', String crlf, String crlf, 'abc' -> ('abc', String cr, String cr, 'abc').
-		String cr, 'abc', String cr, String crlf, 'abc', String lf -> (String cr, 'abc', String cr, String cr, 'abc', String cr).
-		String lf, 'abc', String lf, String crlf, 'abc', String cr -> (String cr, 'abc', String cr, String cr, 'abc', String cr).
-		(WideString with: 403 asCharacter with: Character lf) -> (WideString with: 403 asCharacter with: Character cr).
+		'abc', String cr -> ('abc', String newLine).
+		'abc', String lf -> ('abc', String newLine).
+		'abc', String crlf -> ('abc', String newLine).
+		String cr, 'abc' -> (String newLine, 'abc').
+		String lf, 'abc' -> (String newLine, 'abc').
+		String crlf, 'abc' -> (String newLine, 'abc').
+		'abc', String cr, String cr, 'abc' -> ('abc', String newLine, String newLine, 'abc').
+		'abc', String lf, String lf, 'abc' -> ('abc', String newLine, String newLine, 'abc').
+		'abc', String crlf, String crlf, 'abc' -> ('abc', String newLine, String newLine, 'abc').
+		String cr, 'abc', String cr, String crlf, 'abc', String lf -> (String newLine, 'abc', String newLine, String newLine, 'abc', String newLine).
+		String lf, 'abc', String lf, String crlf, 'abc', String cr -> (String newLine, 'abc', String newLine, String newLine, 'abc', String newLine).
+		(WideString with: 403 asCharacter with: Character lf) -> ((WideString with: 403 asCharacter), String newLine).
 	} do: [ :each |
 		self assert: each key withInternalLineEndings equals: each value ]
 ]
