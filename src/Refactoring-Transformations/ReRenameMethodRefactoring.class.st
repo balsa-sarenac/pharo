@@ -3,7 +3,8 @@ I am a refactoring operation for renaming methods.
 
 The new method name has to have the same number of arguments, but the order of arguments can be changed.
 
-My preconditions verify that the number of arguments is the same and that the new method name isn't already used.
+My preconditions verify that the number of arguments is the same and that the new method name isn't already used in the class or its superclasses.
+They also warn when a subclass defines the new name and calls to the old one can reach it: it would capture them.
 
 All references in senders of the old method are changed, either the method name only or the order of the supplied arguments.
 
@@ -86,9 +87,13 @@ ReRenameMethodRefactoring >> areNamesTheSame [
 { #category : 'preconditions' }
 ReRenameMethodRefactoring >> breakingChangePreconditions [
 
-	^ { (ReUpToRootDoesNotDefinesMethod new
-		   classes: self implementors;
-		   selector: newSelector) }
+	^ { (ReSubclassesDontCaptureRenamedMethodCondition new
+		   rename: oldSelector
+		   to: newSelector
+		   in: self implementors).
+		 (ReUpToRootDoesNotDefinesMethod new
+			  classes: self implementors;
+			  selector: newSelector) }
 ]
 
 { #category : 'torevisit' }
