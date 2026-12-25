@@ -87,13 +87,13 @@ ReRenameMethodRefactoring >> areNamesTheSame [
 { #category : 'preconditions' }
 ReRenameMethodRefactoring >> breakingChangePreconditions [
 
-	^ { (ReUpToRootDoesNotDefinesMethod new
-		   classes: self implementors;
-		   selector: newSelector).
-		 (ReSubclassesDontCaptureRenamedMethodCondition new
-			  rename: oldSelector
-			  to: newSelector
-			  in: self implementors) }
+	^ { (ReSubclassesDontCaptureRenamedMethodCondition new
+		   rename: oldSelector
+		   to: newSelector
+		   in: self implementors).
+		 (ReUpToRootDoesNotDefinesMethod new
+			  classes: self implementors;
+			  selector: newSelector) }
 ]
 
 { #category : 'torevisit' }

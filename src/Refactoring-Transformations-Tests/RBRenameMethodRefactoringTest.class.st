@@ -26,10 +26,17 @@ RBRenameMethodRefactoringTest >> failedConditionsOfRename [
 
 	^ (ReRenameMethodRefactoring
 		   model: model
-		   renameMethod: #renOld
+		   renameMethod: self oldSelector
 		   in: (model classNamed: #RenA)
 		   to: #renNew
 		   permutation: #(  )) failedBreakingChangePreconditions
+]
+
+{ #category : 'helpers' }
+RBRenameMethodRefactoringTest >> oldSelector [
+	"Built in two parts: the model covers the whole image, so a literal symbol here would be a reference to the renamed method."
+
+	^ ('ren' , 'Old') asSymbol
 ]
 
 { #category : 'tests - failures' }
@@ -110,7 +117,8 @@ RBRenameMethodRefactoringTest >> testCaptureWithUnknownReceiver [
 	self assert: failed size equals: 1.
 	self assert: failed first class equals: ReSubclassesDontCaptureRenamedMethodCondition.
 	self assertCollection: (failed first violators collect: [ :each | each name ]) hasSameElements: #( RenB ).
-	self assertEmpty: failed first certainSenders
+	self assertEmpty: failed first certainSenders.
+	self assert: (failed first errorString includesSubstring: 'RenB inherits #renOld')
 ]
 
 { #category : 'tests - capture by a subclass' }
@@ -124,7 +132,8 @@ RBRenameMethodRefactoringTest >> testCaptureWithSelectorAsSymbol [
 	self assert: failed size equals: 1.
 	self assert: failed first class equals: ReSubclassesDontCaptureRenamedMethodCondition.
 	self assertCollection: (failed first violators collect: [ :each | each name ]) hasSameElements: #( RenB ).
-	self assertEmpty: failed first certainSenders
+	self assertEmpty: failed first certainSenders.
+	self assert: (failed first errorString includesSubstring: 'RenB inherits #renOld')
 ]
 
 { #category : 'tests - capture by a subclass' }
@@ -136,7 +145,7 @@ RBRenameMethodRefactoringTest >> testCaptureRaisesWarning [
 		should: [
 			(ReRenameMethodRefactoring
 				 model: model
-				 renameMethod: #renOld
+				 renameMethod: self oldSelector
 				 in: (model classNamed: #RenA)
 				 to: #renNew
 				 permutation: #(  )) generateChanges ]
@@ -212,9 +221,9 @@ RBRenameMethodRefactoringTest >> testOverrideBelowCapturingClass [
 	self define: #RenC under: #RenB methods: #( 'renOld ^ 3' ).
 	failed := self failedConditionsOfRename.
 	self assert: (failed collect: [ :each | each class ]) equals: {
-			ReUpToRootDoesNotDefinesMethod.
-			ReSubclassesDontCaptureRenamedMethodCondition }.
-	self assert: (failed collect: [ :each | each violators first name ]) asArray equals: #( RenC RenB )
+			ReSubclassesDontCaptureRenamedMethodCondition.
+			ReUpToRootDoesNotDefinesMethod }.
+	self assert: (failed collect: [ :each | each violators first name ]) asArray equals: #( RenB RenC )
 ]
 
 { #category : 'tests - capture by a subclass' }

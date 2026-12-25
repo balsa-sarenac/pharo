@@ -125,8 +125,9 @@ ReSubclassesDontCaptureRenamedMethodCondition >> rename: anOldSelector to: aNewS
 
 { #category : 'displaying' }
 ReSubclassesDontCaptureRenamedMethodCondition >> violationMessageOn: aStream [
+	"End with a space: the messages of several conditions are joined without a separator."
 
-	| possible |
+	| possible single |
 	self certainSenders keysAndValuesDo: [ :class :sender |
 			aStream
 				nextPutAll: class name;
@@ -148,19 +149,17 @@ ReSubclassesDontCaptureRenamedMethodCondition >> violationMessageOn: aStream [
 
 	possible := self violators reject: [ :each | self certainSenders includesKey: each ].
 	possible ifEmpty: [ ^ self ].
-	aStream nextPutAll: (', ' join: (possible collect: [ :each | each name ])).
-	aStream nextPutAll: (possible size = 1
-			 ifTrue: [ ' inherits #' ]
-			 ifFalse: [ ' inherit #' ]).
+	single := possible size = 1.
 	aStream
+		nextPutAll: (', ' join: (possible collect: [ :each | each name ]));
+		nextPutAll: (single ifTrue: [ ' inherits #' ] ifFalse: [ ' inherit #' ]);
 		nextPutAll: oldSelector;
-		nextPutAll: (possible size = 1
-				 ifTrue: [ ' and defines #' ]
-				 ifFalse: [ ' and define #' ]);
+		nextPutAll: (single ifTrue: [ ' and defines #' ] ifFalse: [ ' and define #' ]);
 		nextPutAll: newSelector;
 		nextPutAll: ': calls to #';
 		nextPutAll: oldSelector;
-		nextPutAll: ' on their instances, if any, will no longer run the renamed method.'
+		nextPutAll: (single ifTrue: [ ' on its instances' ] ifFalse: [ ' on their instances' ]);
+		nextPutAll: ', if any, will no longer run the renamed method. '
 ]
 
 { #category : 'accessing' }
