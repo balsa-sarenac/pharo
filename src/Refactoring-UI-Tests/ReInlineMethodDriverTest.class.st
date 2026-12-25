@@ -10,6 +10,20 @@ Class {
 	#tag : 'Driver'
 }
 
+{ #category : 'helpers' }
+ReInlineMethodDriverTest >> driverInlining: aString inMethod: aSelector ofClass: aClass [
+
+	| driver |
+	driver := ReInlineMethodDriver new
+		          scopes: { RBBrowserEnvironment new }
+		          interval: (self intervalForMessageSend: aString inMethod: aSelector ofClass: (RBNamespace new classFor: aClass))
+		          selector: aSelector
+		          class: aClass.
+	self setUpDriver: driver.
+	driver configureRefactoring.
+	^ driver
+]
+
 { #category : 'calculating' }
 ReInlineMethodDriverTest >> intervalForMessageSend: aString inMethod: aSelector ofClass: aRBClass [
 
@@ -84,4 +98,32 @@ ReInlineMethodDriverTest >> testInlineMethodDriverWhenMethodOverriddenExpectBrea
 
 	self assert: driver refactoring failedBreakingChangePreconditions size equals: 1.
 	self assert: (driver refactoring failedBreakingChangePreconditions first isKindOf: ReSubclassesDirectlyDefinesCondition)
+]
+
+{ #category : 'tests' }
+ReInlineMethodDriverTest >> testInlineAndRemoveRemovesInlinedMethod [
+
+	| driver changes |
+	driver := self driverInlining: 'self method1' inMethod: #equallyDefinedInSubclass ofClass: RBSubclassOfClassToRename.
+
+	driver inlineAndRemoveMethod.
+
+	changes := driver refactoring changes changes.
+	self assert: changes size equals: 2.
+	self assert: changes first changeClassName equals: #RBSubclassOfClassToRename.
+	self assert: changes first selector equals: #equallyDefinedInSubclass.
+	self assert: changes last class equals: ReRemoveMethodChange.
+	self assert: changes last changeClassName equals: #RBClassToRename.
+	self assert: changes last selector equals: #method1
+]
+
+{ #category : 'tests' }
+ReInlineMethodDriverTest >> testIsOnlySendInMethod [
+
+	| driver |
+	driver := self driverInlining: 'self method1' inMethod: #equallyDefinedInSubclass ofClass: RBSubclassOfClassToRename.
+	self assert: driver isOnlySendInMethod.
+
+	driver := self driverInlining: 'self rewriteRule1: self calls' inMethod: #calls1 ofClass: RBSubclassOfClassToRename.
+	self deny: driver isOnlySendInMethod
 ]
