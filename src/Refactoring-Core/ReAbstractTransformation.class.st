@@ -504,16 +504,24 @@ ReAbstractTransformation >> trueCondition [
 
 { #category : 'exceptions' }
 ReAbstractTransformation >> signalWarning: aWarning [
-	"Signal aWarning and, if the refactoring goes on, keep it in the model, next to the changes it is about.
+	"Signal aWarning and, if the refactoring goes on, keep it in the model as my own."
+
+	aWarning refactoring: self.
+	^ self signalWarning: aWarning keeping: aWarning asSingleWarnings
+]
+
+{ #category : 'exceptions' }
+ReAbstractTransformation >> signalWarning: aWarning keeping: singleWarnings [
+	"Signal aWarning and, if the refactoring goes on, keep singleWarnings in the model, next to the changes they are about.
 	Refactorings that share a model collect their warnings in the same place.
+	singleWarnings are built before signaling, because their messages describe the model as it is now.
 	When a handler abandons the refactoring we do not return from the signal, so nothing is kept."
 
-	| warnings answer |
+	| answer |
 	aWarning refactoring: self.
-	"The messages describe the model as it is now, so build them before signaling."
-	warnings := aWarning asSingleWarnings.
 	answer := aWarning signal.
-	self recordsOwnWarnings ifTrue: [ warnings do: [ :each | self model addWarning: each ] ].
+	singleWarnings do: [ :each |
+		each refactoring recordsOwnWarnings ifTrue: [ self model addWarning: each ] ].
 	^ answer
 ]
 

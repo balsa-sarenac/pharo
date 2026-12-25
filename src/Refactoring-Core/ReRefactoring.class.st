@@ -49,6 +49,16 @@ ReRefactoring >> breakingChangePreconditions [
 	^ #(  )
 ]
 
+{ #category : 'preconditions' }
+ReRefactoring >> breakingChangeWarnings [
+	"One warning, not signaled, for each failed breaking change precondition. Each one knows the refactoring it is about."
+
+	^ self failedBreakingChangePreconditions asArray collect: [ :condition |
+		  (RBRefactoringWarning for: { condition })
+			  refactoring: self;
+			  yourself ]
+]
+
 { #category : 'testing' }
 ReRefactoring >> canReferenceVariable: aString in: aClass [
 	(aClass definesVariable: aString) ifTrue: [^true].
@@ -60,11 +70,13 @@ ReRefactoring >> canReferenceVariable: aString in: aClass [
 ReRefactoring >> checkBreakingChangePreconditions [
 	"Check a preconditions and raise an error on violations. This method is part of the scripting API since it raises an error."
 
-	| failedPreconditions |
-	failedPreconditions := self failedBreakingChangePreconditions.
-	failedPreconditions ifEmpty: [ ^ self ].
+	| warnings |
+	warnings := self breakingChangeWarnings.
+	warnings ifEmpty: [ ^ self ].
 
-	self signalWarning: (RBRefactoringWarning for: failedPreconditions)
+	self
+		signalWarning: (RBRefactoringWarning for: (warnings flatCollect: [ :each | each failedPreconditions ]))
+		keeping: warnings
 ]
 
 { #category : 'private' }

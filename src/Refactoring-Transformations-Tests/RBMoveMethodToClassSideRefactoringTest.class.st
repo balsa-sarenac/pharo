@@ -104,3 +104,22 @@ RBMoveMethodToClassSideRefactoringTest >> testMoveMethodToClassSideIsOk [
 	
 
 ]
+
+{ #category : 'tests - warnings' }
+RBMoveMethodToClassSideRefactoringTest >> testUpFrontCompositeWarningsNameTheRefactoringThatFailed [
+
+	| moves signaled |
+	moves := self conflictingMoves.
+	signaled := OrderedCollection new.
+	[ (ReUpFrontPreconditionCheckingCompositeRefactoring new
+		  model: model;
+		  refactorings: moves) generateChanges ]
+		on: RBRefactoringWarning
+		do: [ :warning |
+			signaled add: warning.
+			warning resume ].
+	self assert: signaled size equals: 1.
+	self assert: signaled first failedPreconditions size equals: 2.
+	self assert: (model warnings collect: [ :each | each refactoring ]) asArray equals: moves.
+	self assert: (model warnings collect: [ :each | each messageText ]) asSet size equals: 1
+]
