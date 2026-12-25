@@ -461,7 +461,7 @@ StRenameTempOrArgPreviewPresenter >> updateName [
 			self buildLeftSideDiff .
 			buttonOk disable ]
 		ifTrue: [
-			compositeChange := driver refactoring generateChanges.
+			compositeChange := driver generateChanges.
 			changes := compositeChange changesToDisplayIn: self .
 			buttonOk enable ].
 		

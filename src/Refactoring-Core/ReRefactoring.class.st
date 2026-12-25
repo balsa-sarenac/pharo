@@ -136,11 +136,19 @@ ReRefactoring >> failedBreakingChangePreconditions [
 
 { #category : 'private' }
 ReRefactoring >> onError: aBlock do: errorBlock [
-	^aBlock on: self class preconditionSignal
-		do:
-			[:ex |
-			errorBlock cull: ex.
-			ex return: nil]
+	"Evaluate aBlock. If it fails or warns, give it up and evaluate errorBlock.
+	A warning decides here what to do next, so aBlock signals it even when the model collects warnings.
+	errorBlock runs after aBlock is given up, so its own warnings are treated as those of the rest of the refactoring."
+
+	| result failure |
+	result := [ self model signalWarningsDuring: aBlock ]
+		          on: self class preconditionSignal
+		          do: [ :ex |
+			          failure := ex.
+			          ex return: nil ].
+	failure ifNil: [ ^ result ].
+	errorBlock cull: failure.
+	^ nil
 ]
 
 { #category : 'removing' }

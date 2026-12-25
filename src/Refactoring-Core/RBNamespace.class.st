@@ -17,6 +17,7 @@ RBNamespace exampleChangesOfAddingAMethod
 - Queries over the system (implementors, senders) start from the environment and are corrected with the model changes; they are cached (`implementorsCache`, `sendersCache`) and `flushCaches` empties the caches.
 - A class name is resolved first in the removed classes, then the new ones, then the changed ones, and only then in the environment, so that a removed class is not found even though it still exists in the system.
 - Warnings are kept here, and not in each refactoring, so that the warnings of several refactorings on the same scope, as in a composite, are found in one place. Each one knows the `refactoring` that reported it, and is kept once even if that refactoring reports it again (`addWarning:`).
+- A warning is about the whole result, so the refactoring that is executed collects the warnings of all its steps here (`collectWarningsDuring:`) and signals them once, together, when its changes are in the model. A step that is skipped when it warns needs the warning at once (`signalWarningsDuring:`).
 - Trait methods are only partly modeled: some queries on senders and implementors are not exact for them.
 
 ## Usage
@@ -45,7 +46,8 @@ Class {
 		'newPackages',
 		'changedPackages',
 		'removedPackages',
-		'warnings'
+		'warnings',
+		'warningMode'
 	],
 	#category : 'Refactoring-Core-Model',
 	#package : 'Refactoring-Core',
@@ -313,6 +315,21 @@ RBNamespace >> classesReferencingClass: aRBClass [
 	methods := Set new. 
 	self allReferencesToClass: aRBClass do: [ :meth | methods add: meth methodClass ].
 	^ methods
+]
+
+{ #category : 'warnings' }
+RBNamespace >> collectWarningsDuring: aBlock [
+	"The warnings that refactorings report while aBlock runs are kept in warnings and not signaled.
+	Whoever uses me has to show them, unless the user already saw them."
+
+	^ self warningMode: #collect during: aBlock
+]
+
+{ #category : 'testing' }
+RBNamespace >> collectsWarnings [
+	"Whether warnings are only kept, and not signaled. See collectWarningsDuring:"
+
+	^ warningMode == #collect
 ]
 
 { #category : 'changes' }
@@ -774,6 +791,14 @@ RBNamespace >> selector: aSelector in: aClass classified: aProtocol [
 		classified: aProtocol
 ]
 
+{ #category : 'warnings' }
+RBNamespace >> signalWarningsDuring: aBlock [
+	"Signal warnings while aBlock runs, even inside collectWarningsDuring:.
+	Use me around code that handles the warnings itself, for example to skip a step."
+
+	^ self warningMode: #signal during: aBlock
+]
+
 { #category : 'private' }
 RBNamespace >> unmarkAsRemoved: newClassName [
 	removedClasses
@@ -785,6 +810,29 @@ RBNamespace >> unmarkAsRemoved: newClassName [
 RBNamespace >> unmarkPackageAsRemoved: newPackageName [
 	removedPackages
 		remove: newPackageName ifAbsent: [  ]
+]
+
+{ #category : 'testing' }
+RBNamespace >> hasWarningMode [
+	"Whether somebody already decided when to signal the warnings, so a refactoring that is one step of another leaves it to them."
+
+	^ warningMode isNotNil
+]
+
+{ #category : 'warnings' }
+RBNamespace >> keepOnlyFirstWarnings: anInteger [
+	"Forget the warnings of a refactoring that was abandoned, so that they are reported if it is tried again."
+
+	warnings := warnings first: anInteger
+]
+
+{ #category : 'private' }
+RBNamespace >> warningMode: aSymbolOrNil during: aBlock [
+
+	| previous |
+	previous := warningMode.
+	warningMode := aSymbolOrNil.
+	^ aBlock ensure: [ warningMode := previous ]
 ]
 
 { #category : 'warnings' }

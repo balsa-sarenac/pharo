@@ -51,11 +51,18 @@ ReRenameArgumentOrTemporaryDriver2 >> createAndSetNewRefactoring [
 ]
 
 { #category : 'accessing' }
+ReRenameArgumentOrTemporaryDriver2 >> generateChanges [
+	"The presenter shows the warnings next to the preview, so do not signal them as well."
+
+	^ refactoring model collectWarningsDuring: [ refactoring generateChanges ]
+]
+
+{ #category : 'accessing' }
 ReRenameArgumentOrTemporaryDriver2 >> generateRemoveVariableChanges [
 	
 	| transformation |
 	
-	refactoring generateChanges.
+	self generateChanges.
 	transformation := RBRemoveTemporaryVariableTransformation
 								model: refactoring model
 		                  variable: newName

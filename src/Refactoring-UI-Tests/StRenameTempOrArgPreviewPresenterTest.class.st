@@ -123,6 +123,20 @@ StRenameTempOrArgPreviewPresenterTest >> testRunRefactoringCreatesAndConfiguresP
 ]
 
 { #category : 'tests' }
+StRenameTempOrArgPreviewPresenterTest >> testTypingInstanceVariableNameShowsTheWarningWithoutSignalingIt [
+	"A signaled warning opens a confirmation window on top of the dialog"
+
+	| presenter driver |
+	driver := self setUpDriver.
+	presenter := self newPresenterFor: driver.
+	self shouldnt: [ presenter newNameInput text: 'instVar' ] raise: RBRefactoringWarning.
+	self assert: presenter hasWarning.
+	self assert: presenter buttonOk isEnabled.
+	self deny: presenter changes isEmptyOrNil.
+	self assert: driver refactoring model warnings size equals: 1
+]
+
+{ #category : 'tests' }
 StRenameTempOrArgPreviewPresenterTest >> testTypingValidNameUpdatesPreviewImmediately [
 
 	| presenter renamedMethod |

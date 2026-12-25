@@ -211,6 +211,19 @@ ReAbstractTransformation >> copyOptionsFrom: aDictionary [
 	self options: dict
 ]
 
+{ #category : 'private' }
+ReAbstractTransformation >> collectWarningsDuring: aBlock andSignal: selectionBlock [
+	"Collect in the model the warnings reported while aBlock runs. Then signal, all together, those that selectionBlock answers.
+	If aBlock fails or a handler abandons the refactoring, the model forgets the collected warnings."
+
+	| alreadyKept |
+	alreadyKept := self model warnings size.
+	[
+	self model collectWarningsDuring: aBlock.
+	self signalKeptWarnings: (selectionBlock value: (self model warnings allButFirst: alreadyKept)) ]
+		ifCurtailed: [ self model keepOnlyFirstWarnings: alreadyKept ]
+]
+
 { #category : 'utilities' }
 ReAbstractTransformation >> defaultEnvironment [
 
@@ -253,14 +266,15 @@ ReAbstractTransformation >> failedApplicabilityPreconditions [
 
 { #category : 'scripting api - executing' }
 ReAbstractTransformation >> generateChanges [
-	"Prepare, check the preconditions, perform the actual transformation (i.e., creating a list of changes that can be accessible using the changes message), and return the changes. This method should not be invoked from drivers since drivers usually check in finer grained mode the preconditions - and that this stage they already checked the preconditions."
-	
-	self prepareForExecution.
-	self checkPreconditions.
-	self privateTransform.
+	"Prepare, check the preconditions, perform the actual transformation (i.e., creating a list of changes that can be accessible using the changes message), and return the changes. This method should not be invoked from drivers since drivers usually check in finer grained mode the preconditions - and that this stage they already checked the preconditions.
+
+	Errors stop the refactoring at once. Warnings are about the complete result: they are signaled once, all together, when the changes of all the steps are in the model and before anything is applied to the system."
+
+	self model hasWarningMode ifTrue: [ ^ self generateChangesOfStep ].
+	self
+		collectWarningsDuring: [ self generateChangesOfStep ]
+		andSignal: [ :warnings | warnings ].
 	^ self changes
-	
-	
 ]
 
 { #category : 'transforming' }
@@ -272,6 +286,15 @@ ReAbstractTransformation >> generateChangesFor: aRefactoring [
 	aRefactoring copyOptionsFrom: self options.
 	aRefactoring model: self model.
 	aRefactoring generateChanges
+]
+
+{ #category : 'private' }
+ReAbstractTransformation >> generateChangesOfStep [
+
+	self prepareForExecution.
+	self checkPreconditions.
+	self privateTransform.
+	^ self changes
 ]
 
 { #category : 'testing' }
@@ -502,6 +525,22 @@ ReAbstractTransformation >> trueCondition [
 	^ RBCondition true
 ]
 
+{ #category : 'private' }
+ReAbstractTransformation >> signalKeptWarnings: warnings [
+	"Signal one warning for all of warnings. The model already keeps them."
+
+	| warning |
+	warnings ifEmpty: [ ^ self ].
+	warning := warnings size = 1
+		           ifTrue: [ warnings first copy ]
+		           ifFalse: [
+			           RBRefactoringWarning new
+				           failedPreconditions: (warnings flatCollect: [ :each | each failedPreconditions ifNil: [ #(  ) ] ]);
+				           messageText: (String cr join: (warnings collect: [ :each | each messageText ]));
+				           yourself ].
+	self signalWarning: warning keeping: #(  )
+]
+
 { #category : 'exceptions' }
 ReAbstractTransformation >> signalWarning: aWarning [
 	"Signal aWarning and, if the refactoring goes on, keep it in the model as my own."
@@ -515,11 +554,12 @@ ReAbstractTransformation >> signalWarning: aWarning keeping: singleWarnings [
 	"Signal aWarning and, if the refactoring goes on, keep singleWarnings in the model, next to the changes they are about.
 	Refactorings that share a model collect their warnings in the same place.
 	singleWarnings are built before signaling, because their messages describe the model as it is now.
-	When a handler abandons the refactoring we do not return from the signal, so nothing is kept."
+	When a handler abandons the refactoring we do not return from the signal, so nothing is kept.
+	A model that collects warnings keeps them without signaling. See RBNamespace>>collectWarningsDuring:"
 
 	| answer |
 	aWarning refactoring: self.
-	answer := aWarning signal.
+	answer := self model collectsWarnings ifFalse: [ aWarning signal ].
 	singleWarnings do: [ :each |
 		each refactoring recordsOwnWarnings ifTrue: [ self model addWarning: each ] ].
 	^ answer
@@ -538,4 +578,11 @@ ReAbstractTransformation >> uniqueMethodNameFor: anInteger [
 	(Symbol findInterned: name) isNotNil]
 			whileTrue: [index := index + 1].
 	^name asSymbol
+]
+
+{ #category : 'exceptions' }
+ReAbstractTransformation >> warnBeforeAskingAgain: aString [
+	"Tell the user at once why an input was refused, before asking for it again. This is not about the result, so the model does not keep it."
+
+	^ RBRefactoringWarning signal: aString
 ]

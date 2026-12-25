@@ -396,6 +396,41 @@ RBNamespaceTest >> testRoots [
 ]
 
 { #category : 'tests - warnings' }
+RBNamespaceTest >> testCollectedWarningsAreKeptAndNotSignaled [
+
+	| refactoring |
+	refactoring := ReRefactoring new
+		               model: namespace;
+		               yourself.
+	self
+		shouldnt: [ namespace collectWarningsDuring: [ refactoring refactoringWarning: 'collected' ] ]
+		raise: RBRefactoringWarning.
+	self assert: namespace warnings size equals: 1.
+	self should: [ refactoring refactoringWarning: 'signaled' ] raise: RBRefactoringWarning
+]
+
+{ #category : 'tests - warnings' }
+RBNamespaceTest >> testCollectingWarningsDoesNotStopRefactoringsFromSkippingAStep [
+	"onError:do: gives up a step when it warns. It has to do so also when the model collects warnings"
+
+	| refactoring finished |
+	finished := false.
+	refactoring := ReRefactoring new
+		               model: namespace;
+		               yourself.
+	namespace collectWarningsDuring: [
+		refactoring
+			onError: [
+				refactoring refactoringWarning: 'step'.
+				finished := true ]
+			do: [ refactoring refactoringWarning: 'skipped' ] ].
+	self deny: finished.
+	self
+		assert: (namespace warnings collect: [ :each | each messageText ]) asArray
+		equals: #( 'skipped' )
+]
+
+{ #category : 'tests - warnings' }
 RBNamespaceTest >> testWarningIsKeptOncePerRefactoring [
 
 	| first second |

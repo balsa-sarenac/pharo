@@ -310,7 +310,7 @@ RBExtractMethodRefactoring >> getNewMethodName [
 	newSelector := newMethodName selector.
 	(self isValidSelector: newSelector)
 		ifFalse:
-			[self refactoringWarning: newSelector , ' is not a valid selector name.'.
+			[self warnBeforeAskingAgain: newSelector , ' is not a valid selector name.'.
 			newSelector := nil].
 	(class hierarchyDefinesMethod: newSelector asSymbol)
 		ifTrue:

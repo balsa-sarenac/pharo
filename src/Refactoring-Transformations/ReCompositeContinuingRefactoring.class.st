@@ -9,7 +9,7 @@ Class {
 }
 
 { #category : 'transforming' }
-ReCompositeContinuingRefactoring >> privateTransform [
+ReCompositeContinuingRefactoring >> generateChangesOfRefactorings [
 
 	refactorings do: [ :each | [ each generateChanges] on: RBRefactoringError do: [ :ex | ] ]
 ]
