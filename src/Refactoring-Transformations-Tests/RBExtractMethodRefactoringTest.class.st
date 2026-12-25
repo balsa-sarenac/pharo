@@ -157,6 +157,16 @@ RBExtractMethodRefactoringTest >> testFailureExtract [
 ]
 
 { #category : 'failure tests' }
+RBExtractMethodRefactoringTest >> testFailureExtractSuperReceiver [
+
+	| start |
+	start := (MyClassBeta sourceCodeAt: #methodWithSuperSend) indexOfSubCollection: 'super '.
+	self
+		should: [ (RBExtractMethodRefactoring extract: (start to: start + 4) from: #methodWithSuperSend in: MyClassBeta) generateChanges ]
+		raise: RBRefactoringError
+]
+
+{ #category : 'failure tests' }
 RBExtractMethodRefactoringTest >> testFailureExtractMethodWhenGivenSourceIsNotInTheMethod [
 
 	self

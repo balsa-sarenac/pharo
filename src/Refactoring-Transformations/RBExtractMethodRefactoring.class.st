@@ -144,6 +144,18 @@ RBExtractMethodRefactoring >> checkSpecialExtractions [
 ]
 
 { #category : 'transforming' }
+RBExtractMethodRefactoring >> checkSuperIsNotExtractedAsReceiver [
+
+	| extracted placeholder parent |
+	extracted := extractedParseTree body statements first.
+	(extracted isVariable and: [ extracted name = 'super' ]) ifFalse: [ ^ self ].
+	placeholder := self placeholderNode.
+	parent := placeholder parent.
+	(parent notNil and: [ parent isMessage and: [ parent receiver == placeholder ] ])
+		ifTrue: [ self refactoringError: 'Cannot extract super when it is the receiver of a message.' ]
+]
+
+{ #category : 'transforming' }
 RBExtractMethodRefactoring >> checkTemporaries [
 	| temps accesses assigned |
 	temps := self remainingTemporaries.
@@ -430,6 +442,7 @@ RBExtractMethodRefactoring >> placeholderNode [
 RBExtractMethodRefactoring >> prepareForExecution [ 
 
 	self extractMethod.
+	self checkSuperIsNotExtractedAsReceiver.
 	self checkTemporaries.
 ]
 
