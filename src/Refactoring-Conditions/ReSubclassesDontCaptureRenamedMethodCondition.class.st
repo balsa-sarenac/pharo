@@ -61,10 +61,11 @@ ReSubclassesDontCaptureRenamedMethodCondition >> computeRenamedClasses [
 
 { #category : 'private' }
 ReSubclassesDontCaptureRenamedMethodCondition >> definingClassesOf: aClass [
-	"A trait has no subclasses: the ones that matter are those of its users."
+	"A trait has no subclasses: the ones that matter are those of its users, which can be traits too."
 
 	aClass isTrait ifFalse: [ ^ { aClass } ].
-	^ aClass users select: [ :each | each isNotNil and: [ each directlyDefinesMethod: oldSelector ] ]
+	^ (aClass users select: [ :each | each isNotNil and: [ each directlyDefinesMethod: oldSelector ] ]) flatCollect: [ :each |
+		  self definingClassesOf: each ]
 ]
 
 { #category : 'private' }
@@ -84,9 +85,8 @@ ReSubclassesDontCaptureRenamedMethodCondition >> hasPossibleSender [
 { #category : 'private' }
 ReSubclassesDontCaptureRenamedMethodCondition >> isSender: aMethod reaching: aCapturingClass [
 
-	| sender renamedClass |
+	| sender |
 	sender := aMethod modelClass.
-	renamedClass := renamedClasses at: aCapturingClass.
 
 	"aCapturingClass runs the method, unless it overrides it."
 	(aCapturingClass includesClass: sender) ifTrue: [
@@ -95,8 +95,15 @@ ReSubclassesDontCaptureRenamedMethodCondition >> isSender: aMethod reaching: aCa
 
 	(sender includesClass: aCapturingClass) ifFalse: [ ^ false ].
 	^ self method: aMethod sendsOldSelectorSuchThat: [ :send |
-			  (send isSelfSend and: [ (sender whichClassIncludesSelector: oldSelector) = renamedClass ]) or: [
-				  send isSuperSend and: [ (sender superclass whichClassIncludesSelector: oldSelector) = renamedClass ] ] ]
+			  (send isSelfSend and: [ self lookupFrom: sender isCapturedBy: aCapturingClass ]) or: [
+				  send isSuperSend and: [ self lookupFrom: sender superclass isCapturedBy: aCapturingClass ] ] ]
+]
+
+{ #category : 'private' }
+ReSubclassesDontCaptureRenamedMethodCondition >> lookupFrom: aClass isCapturedBy: aCapturingClass [
+
+	^ (aClass whichClassIncludesSelector: oldSelector) = (renamedClasses at: aCapturingClass) and: [
+		  (aClass whichClassIncludesSelector: newSelector) = aCapturingClass ]
 ]
 
 { #category : 'private' }

@@ -227,6 +227,52 @@ RBRenameMethodRefactoringTest >> testOverrideBelowCapturingClass [
 ]
 
 { #category : 'tests - capture by a subclass' }
+RBRenameMethodRefactoringTest >> testCaptureBySelfSendOnlyInClosestCapturingClass [
+
+	| failed |
+	self define: #RenA under: #Object methods: #( 'renOld ^ 1' ).
+	self define: #RenB under: #RenA methods: #( 'renNew ^ 2' ).
+	self define: #RenC under: #RenB methods: #( 'renNew ^ 3' ).
+	self define: #RenD under: #RenC methods: #( 'test ^ self renOld' ).
+	failed := self failedConditionsOfRename.
+	self assert: failed size equals: 1.
+	self assert: failed first class equals: ReSubclassesDontCaptureRenamedMethodCondition.
+	self assertCollection: (failed first violators collect: [ :each | each name ]) hasSameElements: #( RenC )
+]
+
+{ #category : 'tests - capture by a subclass' }
+RBRenameMethodRefactoringTest >> testCaptureBySuperSendOnlyInClosestCapturingClass [
+
+	| failed |
+	self define: #RenA under: #Object methods: #( 'renOld ^ 1' ).
+	self define: #RenB under: #RenA methods: #( 'renNew ^ 2' ).
+	self define: #RenC under: #RenB methods: #( 'renNew ^ 3' ).
+	self define: #RenD under: #RenC methods: #( 'test ^ super renOld' ).
+	failed := self failedConditionsOfRename.
+	self assert: failed size equals: 1.
+	self assert: failed first class equals: ReSubclassesDontCaptureRenamedMethodCondition.
+	self assertCollection: (failed first violators collect: [ :each | each name ]) hasSameElements: #( RenC )
+]
+
+{ #category : 'tests - capture by a subclass' }
+RBRenameMethodRefactoringTest >> testCaptureOfMethodFromTraitUsedByTrait [
+
+	"RBTDummyUser is a trait that uses RBTDummy, and RBClassUsingTraitOfTrait uses RBTDummyUser."
+
+	| failed |
+	self define: #RenB under: #RBClassUsingTraitOfTrait methods: #( 'renNew ^ 2' 'test ^ self methodFromTrait' ).
+	failed := (ReRenameMethodRefactoring
+		           model: model
+		           renameMethod: #methodFromTrait
+		           in: (model classNamed: #RBTDummy)
+		           to: #renNew
+		           permutation: #(  )) failedBreakingChangePreconditions.
+	self assert: failed size equals: 1.
+	self assert: failed first class equals: ReSubclassesDontCaptureRenamedMethodCondition.
+	self assertCollection: (failed first certainSenders keys collect: [ :each | each name ]) hasSameElements: #( RenB )
+]
+
+{ #category : 'tests - capture by a subclass' }
 RBRenameMethodRefactoringTest >> testCaptureOfMethodFromTrait [
 	"RBTDummy defines #methodFromTrait and RBClassUsingSharedPoolForTestData uses it."
 
