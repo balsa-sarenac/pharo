@@ -85,7 +85,7 @@ ReRenameMethodDriver >> defaultSelectDialog [
 
 	^ super defaultSelectDialog
 		title: 'There are potential breaking changes!';
-		message: 'Watchout potential override detected!';
+		message: self labelBasedOnBreakingChanges;
 		items: self breakingChoices;
 		display: [ :each | each description ];
 		displayIcon: [ :each | self iconNamed: each systemIconName ];
@@ -130,6 +130,12 @@ ReRenameMethodDriver >> instantiateRefactoring [
 	^ ReRenameMethodRefactoring new 
 		renameMethod: originalMessage selector 
 		in: class
+]
+
+{ #category : 'ui - dialogs' }
+ReRenameMethodDriver >> labelBasedOnBreakingChanges [
+
+	^ (self failedPreconditionsErrorString: refactoring failedBreakingChangePreconditions) , 'Select a strategy'
 ]
 
 { #category : 'for mocks' }
