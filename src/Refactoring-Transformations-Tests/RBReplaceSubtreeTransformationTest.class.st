@@ -27,6 +27,18 @@ RBReplaceSubtreeTransformationTest >> testFailureExtract [
 ]
 
 { #category : 'tests' }
+RBReplaceSubtreeTransformationTest >> testFailureInvalidInterval [
+
+	| source |
+	source := self changeMockClass sourceCodeAt: #one.
+	self shouldFail: (RBReplaceSubtreeTransformation
+			 replaceInterval: (0 to: source size)
+			 to: '123'
+			 inMethod: #one
+			 inClass: self changeMockClass name)
+]
+
+{ #category : 'tests' }
 RBReplaceSubtreeTransformationTest >> testMethodDoesNotExist [
 
 	self shouldFail: (RBReplaceSubtreeTransformation
@@ -95,6 +107,25 @@ RBReplaceSubtreeTransformationTest >> testTransform [
 		assert:
 		(class parseTreeForSelector: #one) body statements first value value
 		equals: 123
+]
+
+{ #category : 'tests' }
+RBReplaceSubtreeTransformationTest >> testTransformInterval [
+
+	| transformation class source start |
+	source := self changeMockClass sourceCodeAt: #one.
+	start := source indexOf: $1.
+	transformation := RBReplaceSubtreeTransformation
+		                  replaceInterval: (start to: start)
+		                  to: '123'
+		                  inMethod: #one
+		                  inClass: self changeMockClass name.
+	transformation generateChanges.
+
+	class := transformation model classNamed: self changeMockClass name.
+	self
+		assert: (class parseTreeForSelector: #one)
+		equals: (self parseMethod: 'one ^ 123')
 ]
 
 { #category : 'tests' }

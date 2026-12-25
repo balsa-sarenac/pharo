@@ -8,7 +8,8 @@ Class {
 		'body',
 		'sourceMethod',
 		'notOverride',
-		'sameExitPoint'
+		'sameExitPoint',
+		'interval'
 	],
 	#category : 'Refactoring-UI-Drivers',
 	#package : 'Refactoring-UI',
@@ -103,6 +104,14 @@ ReExtractMethodDriver >> extract: aString from: compiledMethod in: aClass [
 	body := aString
 ]
 
+{ #category : 'instance creation' }
+ReExtractMethodDriver >> extractInterval: anInterval from: compiledMethod in: aClass [
+
+	class := aClass.
+	sourceMethod := compiledMethod.
+	interval := anInterval
+]
+
 { #category : 'actions' }
 ReExtractMethodDriver >> extractMethod [
 	
@@ -131,6 +140,8 @@ ReExtractMethodDriver >> instantiateRefactoring [
     "here we do not fully configure the refactoring because we are missing information such as the signature.
     Since we want to let the refactoring validate input we need to create it upfront then configure later."
     
+	interval ifNotNil: [
+		^ ReCompositeExtractMethodRefactoring new extractInterval: interval from: sourceMethod selector in: class name ].
 	^ ReCompositeExtractMethodRefactoring new extract: body from: sourceMethod selector in: class name
 ]
 

@@ -23,6 +23,20 @@ ReSemanticsOfCompositeExtractMethodRefactoringTest >> extractSource: sourceToExt
 		  in: class name
 ]
 
+{ #category : 'private - testing' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> extractSource: sourceToExtract startingAt: start fromSource: source withNewSelector: newSelector [
+
+	| method |
+	method := class compile: source classified: '#test data'.
+
+	^ ReCompositeExtractMethodRefactoring new
+		  model: model;
+		  extractInterval: (start to: start + sourceToExtract size - 1)
+		  from: method selector
+		  to: newSelector
+		  in: class name
+]
+
 { #category : 'running' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> setUp [
 
@@ -248,6 +262,57 @@ withNewSelector: #extractedMethod.
 ]
 
 { #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractFirstOccurrenceOfRepeatedStatementsExpectOnlySelectionReplaced [
+
+	| source transformation |
+	source := 'm 
+		instVar foo.
+		instVar bar.
+		instVar baz.
+		instVar foo.
+		instVar bar'.
+	transformation := self 
+extractSource: 'instVar foo.
+		instVar bar' 
+startingAt: (source indexOfSubCollection: 'instVar foo')
+fromSource: source
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					instVar foo.
+					^ instVar bar').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				self extractedMethod.
+				instVar baz.
+				instVar foo.
+				instVar bar')
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractKeywordPartOfMessageExpectFailure [
+
+	| source transformation |
+	source := 'm 
+		instVar at: 1 put: 2'.
+	transformation := self 
+extractSource: 'put: 2' 
+startingAt: (source indexOfSubCollection: 'put: 2')
+fromSource: source
+withNewSelector: #extractedMethod.
+
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractLiteralExpectGotExtracted [
 
 	| transformation |
@@ -268,6 +333,29 @@ withNewSelector: #extractedMethod.
 		assert: (class parseTreeForSelector: #m)
 		equals: (self parseMethod: 'm
 				instVar := self extractedMethod')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractRepeatedExpressionExpectOnlyFirstOccurrenceReplaced [
+
+	| transformation |
+	transformation := self 
+extractSource: 'instVar foo' 
+fromSource: 'm 
+		^ instVar foo + instVar foo'
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					^ instVar foo').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				^ self extractedMethod + instVar foo')
 ]
 
 { #category : 'tests' }
@@ -297,6 +385,67 @@ self
 ]
 
 { #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractStatementsEndingWithReturnInBlockExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: 'self foo.
+		^ x first' 
+fromSource: 'm 
+		instVar ifNotNil: [ :x |
+		self foo.
+		^ x first ].
+		^ 0'
+withNewSelector: #extractedMethod:.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod:)
+		equals: (self parseMethod: 'extractedMethod: x 
+					self foo.
+					^ x first').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				instVar ifNotNil: [ :x | ^ self extractedMethod: x ].
+				^ 0')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractStatementsWhenEqualStatementFollowsExpectAssignmentReturned [
+
+	| transformation |
+	transformation := self 
+extractSource: 'a := instVar.
+		a foo' 
+fromSource: 'm 
+		| a |
+		a := instVar.
+		a foo.
+		a foo'
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					| a |
+					a := instVar.
+					a foo.
+					^ a').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				a := self extractedMethod.
+				a foo')
+]
+
+{ #category : 'tests' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperExpectExtracted [
 
 	| transformation |
@@ -316,6 +465,21 @@ self
 		assert: (class parseTreeForSelector: #m)
 		equals: (self parseMethod: 'm 
 				^ self extractedMethod someMethod')
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractWithUnbalancedParenthesisExpectFailure [
+
+	| source transformation |
+	source := 'm ^ (instVar + 2) * 3'.
+	transformation := self
+		                  extractSource: '(instVar'
+		                  startingAt: (source indexOf: $()
+		                  fromSource: source
+		                  withNewSelector: #extractedMethod.
+
+	self should: [ transformation generateChanges ] raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
 ]
 
 { #category : 'tests - failures' }
@@ -604,6 +768,132 @@ self
 		assert: (class parseTreeForSelector: #m)
 		equals: (self parseMethod: 'm
 				^ self extractedMethod')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testTempDeclarationSelectedByIntervalExpectDeclarationKept [
+
+	| source transformation |
+	source := 'm
+		| a b |
+		a := instVar + 1.
+		b := a + 1.
+		^ b'.
+	transformation := self 
+extractSource: '| a b |
+		a := instVar + 1' 
+startingAt: (source indexOf: $|)
+fromSource: source
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					| a |
+					a := instVar + 1.
+					^ a').
+		
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm
+				| a b |
+				a := self extractedMethod.
+				b := a + 1.
+				^ b')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testTempDeclarationSelectedWithTempUsedAfterSelectionExpectDeclarationKept [
+
+	| transformation |
+	transformation := self 
+extractSource: '| a b |
+		a := instVar + 1' 
+fromSource: 'm
+		| a b |
+		a := instVar + 1.
+		b := a + 1.
+		^ b'
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					| a |
+					a := instVar + 1.
+					^ a').
+		
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm
+				| a b |
+				a := self extractedMethod.
+				b := a + 1.
+				^ b')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testTempDeclarationSelectedWithTempUsedOnlyInSelectionExpectTempDeclaredInExtractedMethod [
+
+	| transformation |
+	transformation := self 
+extractSource: '| a |
+		a := instVar + 1.
+		instVar2 := a' 
+fromSource: 'm
+		| a |
+		a := instVar + 1.
+		instVar2 := a.
+		^ instVar2'
+withNewSelector: #extractedMethod.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					| a |
+					a := instVar + 1.
+					^ instVar2 := a').
+		
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm
+				self extractedMethod.
+				^ instVar2')
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testTempReadWhenTempIsAlsoAssignedExpectOnlySelectionReplaced [
+
+	| source transformation |
+	source := 'm 
+		| a |
+		a := instVar.
+		^ a + 1'.
+	transformation := self 
+extractSource: 'a' 
+startingAt: (source indexOfSubCollection: 'a + 1')
+fromSource: source
+withNewSelector: #extractedMethod:.
+
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod:)
+		equals: (self parseMethod: 'extractedMethod: a 
+					^ a').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				| a |
+				a := instVar.
+				^ (self extractedMethod: a) + 1')
 ]
 
 { #category : 'tests' }

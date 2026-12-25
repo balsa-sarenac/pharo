@@ -142,7 +142,7 @@ ReCompositeExtractMethodRefactoring >> buildTransformationFor: newMethodName [
 				   withProtocol: Protocol unclassified);
 		  add: (RBReplaceSubtreeTransformation
 				   model: self model
-				   replace: sourceCode
+				   replaceInterval: interval
 				   to: messageSend
 				   inMethod: selector
 				   inClass: class);
@@ -171,7 +171,7 @@ ReCompositeExtractMethodRefactoring >> buildTransformations [
 	^ OrderedCollection with: 
 				(RBReplaceSubtreeTransformation
 				   model: self model
-				   replace: sourceCode
+				   replaceInterval: interval
 				   to: messageSend
 				   inMethod: selector
 				   inClass: class)
@@ -205,7 +205,7 @@ ReCompositeExtractMethodRefactoring >> calculateAssignments [
 			whoDefinesTemp := (sequenceNode whichUpNodeDefines: temp).
 			whoDefinesTemp statements anySatisfy: [ :statement |
 				(statement referencesVariableNamed: temp)
-				and: [ (subtree withAllChildren includes: statement) not ] ] ] ]
+				and: [ (statement containedBy: interval) not ] ] ] ]
 ]
 
 { #category : 'querying' }
@@ -223,8 +223,15 @@ ReCompositeExtractMethodRefactoring >> calculateIfReturnIsNeededInCaller [
 { #category : 'querying' }
 ReCompositeExtractMethodRefactoring >> calculateSubtree [
 
-	^ subtree ifNil: [
-		subtree := self sourceMethodTree ifNotNil: [ :t | t extractSubtreeWith: sourceCode ] ]
+	| nodes |
+	subtree ifNotNil: [ ^ subtree ].
+	(self sourceMethodTree isNil or: [ interval isNil ]) ifTrue: [ ^ nil ].
+	nodes := self sourceMethodTree extractableNodesIn: interval.
+	nodes ifEmpty: [ ^ nil ].
+	nodes size = 1 ifTrue: [ ^ subtree := nodes first ].
+	^ subtree := (OCSequenceNode statements: (nodes collect: [ :each | each copy ]))
+		  parent: nodes first parent parent;
+		  yourself
 ]
 
 { #category : 'querying' }
@@ -329,6 +336,33 @@ ReCompositeExtractMethodRefactoring >> getSourceFromInterval [
 		and: [ interval first <= interval last ] ])
 			ifFalse: [self refactoringError: 'Invalid interval'].
 	^source copyFrom: interval first to: interval last
+]
+
+{ #category : 'querying' }
+ReCompositeExtractMethodRefactoring >> intervalOfSourceCode [
+
+	| tree parsedCode |
+	tree := self sourceMethodTree ifNil: [ ^ nil ].
+	parsedCode := self parserClass parseExpression: sourceCode onError: [ :string :pos | ^ nil ].
+	parsedCode isSequence ifFalse: [
+		^ (tree extractSubtreeWith: sourceCode) ifNotNil: [ :node | node sourceInterval ] ].
+	parsedCode statements ifEmpty: [ ^ nil ].
+	tree allChildren do: [ :node |
+		node isSequence ifTrue: [
+			(self intervalOfStatements: parsedCode statements in: node) ifNotNil: [ :found | ^ found ] ] ].
+	^ nil
+]
+
+{ #category : 'querying' }
+ReCompositeExtractMethodRefactoring >> intervalOfStatements: statements in: aSequenceNode [
+
+	| candidates |
+	candidates := aSequenceNode statements.
+	1 to: candidates size - statements size + 1 do: [ :start |
+		((1 to: statements size) allSatisfy: [ :index |
+			 (statements at: index) = (candidates at: start + index - 1) ]) ifTrue: [
+			^ (candidates at: start) start to: (candidates at: start + statements size - 1) stop ] ].
+	^ nil
 ]
 
 { #category : 'executing' }
@@ -439,6 +473,7 @@ ReCompositeExtractMethodRefactoring >> preconditionTemporariesAreNotReadBeforeWr
 ReCompositeExtractMethodRefactoring >> prepareForExecution [
 
 	sourceCode ifNil: [ sourceCode := self getSourceFromInterval ].
+	interval ifNil: [ interval := self intervalOfSourceCode ].
 	subtree := self calculateSubtree.
 	subtree ifNotNil: [  
 		temporaries := self calculateTemporaries.
