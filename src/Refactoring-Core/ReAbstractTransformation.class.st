@@ -214,14 +214,22 @@ ReAbstractTransformation >> copyOptionsFrom: aDictionary [
 { #category : 'private' }
 ReAbstractTransformation >> collectWarningsDuring: aBlock andSignal: selectionBlock [
 	"Collect in the model the warnings reported while aBlock runs. Then signal, all together, those that selectionBlock answers.
-	If aBlock fails or a handler abandons the refactoring, the model forgets the collected warnings."
+	If aBlock fails, the problem behind a warning can be the cause, so signal the warnings before passing the error.
+	When the refactoring does not go on, the model forgets the collected warnings, but not the changes: start again with a new model."
 
-	| alreadyKept |
+	| alreadyKept signalNewWarnings |
+	self model collectsWarnings ifTrue: [ ^ aBlock value ].
 	alreadyKept := self model warnings size.
+	signalNewWarnings := [
+	                     self signalKeptWarnings: (selectionBlock value: (self model warnings allButFirst: alreadyKept)) ].
 	[
-	self model collectWarningsDuring: aBlock.
-	self signalKeptWarnings: (selectionBlock value: (self model warnings allButFirst: alreadyKept)) ]
-		ifCurtailed: [ self model keepOnlyFirstWarnings: alreadyKept ]
+	[ self model collectWarningsDuring: aBlock ]
+		on: Error
+		do: [ :error |
+			"we are still inside collectWarningsDuring:"
+			self model signalWarningsDuring: signalNewWarnings.
+			error pass ].
+	signalNewWarnings value ] ifCurtailed: [ self model keepOnlyFirstWarnings: alreadyKept ]
 ]
 
 { #category : 'utilities' }
@@ -268,7 +276,7 @@ ReAbstractTransformation >> failedApplicabilityPreconditions [
 ReAbstractTransformation >> generateChanges [
 	"Prepare, check the preconditions, perform the actual transformation (i.e., creating a list of changes that can be accessible using the changes message), and return the changes. This method should not be invoked from drivers since drivers usually check in finer grained mode the preconditions - and that this stage they already checked the preconditions.
 
-	Errors stop the refactoring at once. Warnings are about the complete result: they are signaled once, all together, when the changes of all the steps are in the model and before anything is applied to the system."
+	Errors stop the refactoring at once, after the warnings reported until then. Warnings are about the complete result: they are signaled once, all together, when the changes of all the steps are in the model and before anything is applied to the system."
 
 	self model hasWarningMode ifTrue: [ ^ self generateChangesOfStep ].
 	self

@@ -40,6 +40,30 @@ RBMoveMethodToClassSideRefactoringTest >> testCompositeDoesNotRepeatWarningsThat
 ]
 
 { #category : 'tests - warnings' }
+RBMoveMethodToClassSideRefactoringTest >> testCompositeSignalsItsWarningsBeforeTheErrorOfALaterStep [
+
+	| signaled failing |
+	failing := ReRenameArgumentOrTemporaryRefactoring
+		           model: model
+		           rename: 'thisVariableDoesNotExist'
+		           to: 'other'
+		           in: #RBClassDataForRefactoringTest
+		           selector: #caller.
+	signaled := OrderedCollection new.
+	[ (ReCompositeRefactoring new
+		  model: model;
+		  refactorings: { self conflictingMoves first. failing }) generateChanges ]
+		on: RBRefactoringWarning , RBRefactoringError
+		do: [ :ex |
+			signaled add: ex class.
+			ex isResumable
+				ifTrue: [ ex resume ]
+				ifFalse: [ ex return ] ].
+	self assert: signaled asArray equals: { RBRefactoringWarning. RBRefactoringError }.
+	self assertEmpty: model warnings
+]
+
+{ #category : 'tests - warnings' }
 RBMoveMethodToClassSideRefactoringTest >> testCompositeWarningsAreKeptOnceInTheModel [
 	"Both conflicts are reported in one warning, when the changes of both moves are in the model"
 

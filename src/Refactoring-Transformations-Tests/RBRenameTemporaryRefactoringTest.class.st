@@ -172,6 +172,8 @@ RBRenameTemporaryRefactoringTest >> testWarningExistingInstanceVariable [
 		               selector: #openEditor.
 	self shouldWarn: refactoring.
 
+	"The abandoned refactoring left its changes in the model"
+	model := self modelOnClasses: { RBLintRuleTestData }.
 	refactoring := ReRenameArgumentOrTemporaryRefactoring
 		               model: model
 		               rename: 'rules'
