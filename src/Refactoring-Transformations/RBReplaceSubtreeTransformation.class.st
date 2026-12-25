@@ -78,6 +78,15 @@ RBReplaceSubtreeTransformation >> applicabilityPreconditions [
 			   true ]) }
 ]
 
+{ #category : 'testing' }
+RBReplaceSubtreeTransformation >> canReplace: aNode [
+
+	| parent |
+	aNode isSuperVariable ifFalse: [ ^ true ].
+	parent := aNode parent.
+	^ (parent notNil and: [ parent isMessage and: [ parent receiver == aNode ] ]) not
+]
+
 { #category : 'scripting api - conditions' }
 RBReplaceSubtreeTransformation >> checkPreconditions [ 
 
@@ -100,11 +109,12 @@ RBReplaceSubtreeTransformation >> privateTransform [
 				replaceStatements: oldTree formattedCode
 				with: newSourceCode
 				in: tree ]
-		ifFalse: [ self parseTreeRewriterClass
+		ifFalse: [ self parseTreeRewriterClass new
 				replace: oldTree formattedCode
 				with: newSourceCode
-				in: tree
-				onInterval: tree sourceInterval ].
+				when: [ :aNode | self canReplace: aNode ];
+				executeTree: tree;
+				tree ].
 	self definingClass compileTree: tree
 ]
 

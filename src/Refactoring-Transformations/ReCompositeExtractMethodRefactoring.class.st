@@ -255,6 +255,16 @@ ReCompositeExtractMethodRefactoring >> checkPreconditions [
 	RBRefactoringWarning signalFor: failedPreconditions
 ]
 
+{ #category : 'transforming' }
+ReCompositeExtractMethodRefactoring >> checkSuperIsNotExtractedAsReceiver [
+
+	| parent |
+	subtree isSuperVariable ifFalse: [ ^ self ].
+	parent := subtree parent.
+	(parent notNil and: [ parent isMessage and: [ parent receiver == subtree ] ])
+		ifTrue: [ self refactoringError: 'Cannot extract super when it is the receiver of a message.' ]
+]
+
 { #category : 'instance creation' }
 ReCompositeExtractMethodRefactoring >> extract: aString from: aSelector in: aClassName [ 
 	"partial instantiation."
@@ -441,6 +451,7 @@ ReCompositeExtractMethodRefactoring >> prepareForExecution [
 	sourceCode ifNil: [ sourceCode := self getSourceFromInterval ].
 	subtree := self calculateSubtree.
 	subtree ifNotNil: [  
+		self checkSuperIsNotExtractedAsReceiver.
 		temporaries := self calculateTemporaries.
 		assignments := self calculateAssignments.
 		arguments := self calculateArguments.

@@ -297,7 +297,31 @@ self
 ]
 
 { #category : 'tests' }
-ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperExpectExtracted [
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperAlsoUsedAsReceiverExpectReceiverKept [
+
+	| transformation |
+	transformation := self 
+extractSource: 'super' 
+fromSource: 'm 
+		self foo: super.
+		^ super someMethod'
+withNewSelector: #extractedMethod.
+	transformation generateChanges.
+
+	self 
+		assert: (class parseTreeForSelector: #extractedMethod)
+		equals: (self parseMethod: 'extractedMethod 
+					^ super').
+
+	self 
+		assert: (class parseTreeForSelector: #m)
+		equals: (self parseMethod: 'm 
+				self foo: self extractedMethod.
+				^ super someMethod')
+]
+
+{ #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperReceiverExpectFailure [
 
 	| transformation |
 	transformation := self 
@@ -305,17 +329,34 @@ extractSource: 'super'
 fromSource: 'm 
 		^ super someMethod'
 withNewSelector: #extractedMethod.
+
+	self should: [ transformation prepareForExecution ]
+		raise: RBRefactoringError.
+	self should: [ transformation generateChanges ]
+		raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractSuperSendExpectExtracted [
+
+	| transformation |
+	transformation := self 
+extractSource: 'super someMethod' 
+fromSource: 'm 
+		^ super someMethod'
+withNewSelector: #extractedMethod.
 	transformation generateChanges.
-	
-self 
+
+	self 
 		assert: (class parseTreeForSelector: #extractedMethod)
 		equals: (self parseMethod: 'extractedMethod 
-					^ super').
-		
+					^ super someMethod').
+
 	self 
 		assert: (class parseTreeForSelector: #m)
 		equals: (self parseMethod: 'm 
-				^ self extractedMethod someMethod')
+				^ self extractedMethod')
 ]
 
 { #category : 'tests - failures' }
