@@ -468,6 +468,21 @@ self
 ]
 
 { #category : 'tests - failures' }
+ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractWithUnbalancedParenthesisExpectFailure [
+
+	| source transformation |
+	source := 'm ^ (instVar + 2) * 3'.
+	transformation := self
+		                  extractSource: '(instVar'
+		                  startingAt: (source indexOf: $()
+		                  fromSource: source
+		                  withNewSelector: #extractedMethod.
+
+	self should: [ transformation generateChanges ] raise: RBRefactoringError.
+	self deny: (class directlyDefinesMethod: #extractedMethod)
+]
+
+{ #category : 'tests - failures' }
 ReSemanticsOfCompositeExtractMethodRefactoringTest >> testExtractedCodeHasMoreThanOneExitPointExpectFailure [
 
 	| transformation |

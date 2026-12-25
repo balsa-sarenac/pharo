@@ -86,5 +86,5 @@ OCMethodNode >> selection: anInterval onlyAddsDelimitersTo: nodes [
 		  allSatisfy: [ :index |
 			  (index between: 1 and: source size) and: [
 				  (source at: index) isSeparator or: [
-					  ('().' includes: (source at: index)) or: [ self offsetIsComment: index ] ] ] ]
+					  ((source at: index) = $.) or: [ self offsetIsComment: index ] ] ] ]
 ]
