@@ -177,6 +177,8 @@ SycRefactoringPreviewPresenter >> generateChanges [
 	| rbEnvironment |
 	changes := command asRefactorings.
 	rbEnvironment := self activeRBEnvironment.
+	"a command can use the same model for every scope: forget the warnings of the previous one"
+	changes do: [ :each | each model warnings removeAll ].
 	changes do: [ :each |
 		each model environment: rbEnvironment.
 		each model collectWarningsDuring: [ each generateChanges ] ]

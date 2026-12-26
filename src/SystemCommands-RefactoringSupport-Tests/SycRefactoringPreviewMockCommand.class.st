@@ -6,11 +6,16 @@ A mock is an object that simulates the behavior of a real object or component in
 Class {
 	#name : 'SycRefactoringPreviewMockCommand',
 	#superclass : 'Object',
+	#instVars : [
+		'refactoring'
+	],
 	#category : 'SystemCommands-RefactoringSupport-Tests',
 	#package : 'SystemCommands-RefactoringSupport-Tests'
 }
 
 { #category : 'converting' }
 SycRefactoringPreviewMockCommand >> asRefactorings [
-	^ { SycMockRBRefactoring new  }
+	"Always the same refactoring, as the commands that share a model"
+
+	^ { (refactoring ifNil: [ refactoring := SycMockRBRefactoring new ]) }
 ]
