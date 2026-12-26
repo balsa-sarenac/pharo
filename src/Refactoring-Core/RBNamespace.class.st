@@ -43,7 +43,8 @@ Class {
 		'sendersCache',
 		'newPackages',
 		'changedPackages',
-		'removedPackages'
+		'removedPackages',
+		'warnings'
 	],
 	#category : 'Refactoring-Core-Model',
 	#package : 'Refactoring-Core',
@@ -329,6 +330,16 @@ RBNamespace >> convertClasses: classSet select: aBlock using: searchReplacer [
 			aClass convertMethod: selector using: searchReplacer ]]
 ]
 
+{ #category : 'warnings' }
+RBNamespace >> collectWarningsDuring: aBlock [
+	"Keep the warnings signaled while aBlock creates changes in me, instead of stopping at each one.
+	A step that handles a warning itself, for example to be skipped, still gets it first."
+
+	^ aBlock on: RBRefactoringWarning do: [ :warning |
+		  warnings add: warning.
+		  warning resume ]
+]
+
 { #category : 'accessing - classes' }
 RBNamespace >> createNewClassFor: aBehavior [
 
@@ -478,6 +489,7 @@ RBNamespace >> initialize [
 	changedPackages := IdentityDictionary new.
 	removedClasses := Set new.
 	removedPackages := Set new.
+	warnings := OrderedCollection new.
 	implementorsCache := IdentityDictionary new.
 	sendersCache := IdentityDictionary new
 ]
@@ -774,4 +786,11 @@ RBNamespace >> unmarkAsRemoved: newClassName [
 RBNamespace >> unmarkPackageAsRemoved: newPackageName [
 	removedPackages
 		remove: newPackageName ifAbsent: [  ]
+]
+
+{ #category : 'warnings' }
+RBNamespace >> warnings [
+	"The warnings about my changes, in the order they were found. See collectWarningsDuring:"
+
+	^ warnings
 ]

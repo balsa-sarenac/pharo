@@ -226,9 +226,11 @@ ReAbstractTransformation >> eagerlyCheckApplicabilityPreconditions [
 
 { #category : 'transforming' }
 ReAbstractTransformation >> execute [
-	"Check precondition, execute the transformation that produces changes and finally execute the changes. This method is part of the scripting API. It should not be called from the driver."
+	"Check precondition, execute the transformation that produces changes and finally execute the changes. This method is part of the scripting API. It should not be called from the driver.
+	The warnings of all the steps are signaled once, before any change is applied."
 	
-	self generateChanges.
+	self model collectWarningsDuring: [ self generateChanges ].
+	self model warnings ifNotEmpty: [ :warnings | RBRefactoringWarning signalAll: warnings ].
 	self performChanges
 ]
 

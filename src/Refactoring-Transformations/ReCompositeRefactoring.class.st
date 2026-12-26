@@ -21,6 +21,11 @@ ReCompositeRefactoring >> breakingChangePreconditions [
 ]
 
 { #category : 'preconditions' }
+ReCompositeRefactoring >> checkBreakingChangePreconditions [
+	"Nothing to do: each of my refactorings checks its own when it is its turn, on the model as the previous ones left it"
+]
+
+{ #category : 'preconditions' }
 ReCompositeRefactoring >> preconditions [
 	"Return the list of all the preconditions."
 	

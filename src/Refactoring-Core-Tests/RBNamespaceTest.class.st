@@ -394,3 +394,27 @@ RBNamespaceTest >> testRoots [
 			(({ ProtoObject} collect: [ :each | namespace classFor: each ])
 				 asSortedCollection: [ :a :b | a name < b name ]) asArray
 ]
+
+{ #category : 'tests - warnings' }
+RBNamespaceTest >> testCollectWarningsDuringGoesOnAfterAWarning [
+
+	| namespace answer |
+	namespace := RBNamespace new.
+	answer := namespace collectWarningsDuring: [
+		          RBRefactoringWarning signal: 'first'.
+		          RBRefactoringWarning signal: 'second'.
+		          #done ].
+	self assert: answer equals: #done.
+	self assert: (namespace warnings collect: [ :each | each messageText ]) asArray equals: #( 'first' 'second' )
+]
+
+{ #category : 'tests - warnings' }
+RBNamespaceTest >> testCollectWarningsDuringLeavesHandledWarningsToTheStep [
+	"A step that skips something when it warns has already dealt with the warning"
+
+	| namespace |
+	namespace := RBNamespace new.
+	namespace collectWarningsDuring: [
+		[ RBRefactoringWarning signal: 'handled' ] on: RBRefactoringWarning do: [ :warning | warning return: nil ] ].
+	self assertEmpty: namespace warnings
+]

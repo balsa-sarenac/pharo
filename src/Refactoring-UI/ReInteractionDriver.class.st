@@ -153,6 +153,15 @@ ReInteractionDriver >> confirm: aString [
 	^ self application confirm: aString
 ]
 
+{ #category : 'execution' }
+ReInteractionDriver >> confirmWarnings [
+	"Used when there is no preview to show the warnings of the steps"
+
+	| warnings |
+	warnings := refactoring model warnings.
+	^ warnings isEmpty or: [ self confirm: (RBRefactoringWarning textOf: warnings) ]
+]
+
 { #category : 'private' }
 ReInteractionDriver >> defaultInformDialog [
 
@@ -306,7 +315,7 @@ ReInteractionDriver >> openPreviewWithChanges: changes [
 
 	self class shouldPreviewChanges
 		ifTrue: [ presenter openModal ]
-		ifFalse: [ presenter accept ]
+		ifFalse: [ self confirmWarnings ifTrue: [ presenter accept ] ]
 ]
 
 { #category : 'configuration' }
@@ -353,9 +362,10 @@ ReInteractionDriver >> requestDialog: aDialog [
 
 { #category : 'execution' }
 ReInteractionDriver >> runRefactoring [
-	"Configures the refactoring, gathers user input and applies the changes."
+	"Configures the refactoring, gathers user input and applies the changes.
+	The warnings of the steps are kept in the model and the preview shows them."
 
-	[
+	[ [
 		self configureRefactoring.
 		self gatherUserInput ifFalse: [ ^ self "user abandons" ].
 		self hasFailedApplicabilityPreconditions ifTrue: [ ^ self "applicability failed" ].
@@ -363,6 +373,10 @@ ReInteractionDriver >> runRefactoring [
 		self hasFailedBehaviorPreservingPreconditions
 			ifTrue: [ self handleBreakingChanges ]
 			ifFalse: [ self applyChanges ] ]
+		on: RBRefactoringWarning
+		do: [ :warning |
+			refactoring model warnings add: warning.
+			warning resume ] ]
 		on: Error
 		do: [ :e | self inform: 'The refactoring could not be executed: ' , e messageText ]
 ]

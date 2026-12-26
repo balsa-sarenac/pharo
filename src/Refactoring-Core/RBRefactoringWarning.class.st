@@ -34,6 +34,19 @@ RBRefactoringWarning class >> signalFor: failingConditions [
 		signal	
 ]
 
+{ #category : 'signalling' }
+RBRefactoringWarning class >> signalAll: warnings [
+	"Signal only one warning that reports all warnings"
+
+	^ self new signal: (self textOf: warnings)
+]
+
+{ #category : 'utilities' }
+RBRefactoringWarning class >> textOf: warnings [
+
+	^ String cr join: (warnings collect: [ :each | each messageText ])
+]
+
 { #category : 'accessing' }
 RBRefactoringWarning >> actionBlock [
 

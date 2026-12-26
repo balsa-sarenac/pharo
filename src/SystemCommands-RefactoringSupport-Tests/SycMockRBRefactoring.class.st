@@ -5,7 +5,8 @@ Class {
 	#name : 'SycMockRBRefactoring',
 	#superclass : 'Object',
 	#instVars : [
-		'environment'
+		'environment',
+		'warnings'
 	],
 	#category : 'SystemCommands-RefactoringSupport-Tests',
 	#package : 'SystemCommands-RefactoringSupport-Tests'
@@ -14,6 +15,15 @@ Class {
 { #category : 'accessing' }
 SycMockRBRefactoring >> changesToDisplayIn: aBrowser [
 	^ aBrowser scopeDropList selectedItem content
+]
+
+{ #category : 'warnings' }
+SycMockRBRefactoring >> collectWarningsDuring: aBlock [
+	"I am my own model"
+
+	^ aBlock on: RBRefactoringWarning do: [ :warning |
+		  self warnings add: warning.
+		  warning resume ]
 ]
 
 { #category : 'accessing' }
@@ -29,7 +39,8 @@ SycMockRBRefactoring >> environment: anEnvironement [
 
 { #category : 'accessing' }
 SycMockRBRefactoring >> generateChanges [
-	^self
+
+	RBRefactoringWarning signal: 'mock warning'
 ]
 
 { #category : 'accessing' }
@@ -40,4 +51,10 @@ SycMockRBRefactoring >> model [
 { #category : 'accessing' }
 SycMockRBRefactoring >> model: aRBNamespace [
 	^ self
+]
+
+{ #category : 'warnings' }
+SycMockRBRefactoring >> warnings [
+
+	^ warnings ifNil: [ warnings := OrderedCollection new ]
 ]

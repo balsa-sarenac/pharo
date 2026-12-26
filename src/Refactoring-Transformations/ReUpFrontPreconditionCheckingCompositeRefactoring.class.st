@@ -17,6 +17,13 @@ ReUpFrontPreconditionCheckingCompositeRefactoring >> applicabilityPreconditions 
 	^ refactorings flatCollect: [ :each |  each applicabilityPreconditions ] 
 ]
 
+{ #category : 'preconditions' }
+ReUpFrontPreconditionCheckingCompositeRefactoring >> checkBreakingChangePreconditions [
+	"I do not check my refactorings one by one when I run them, so I check now"
+
+	self failedBreakingChangePreconditions ifNotEmpty: [ :failed | RBRefactoringWarning signalFor: failed ]
+]
+
 { #category : 'transforming' }
 ReUpFrontPreconditionCheckingCompositeRefactoring >> privateTransform [
 	"pay attention we are not checking preconditions of children at this level"

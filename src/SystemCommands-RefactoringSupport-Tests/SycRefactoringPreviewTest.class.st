@@ -52,6 +52,18 @@ SycRefactoringPreviewTest >> testDoubleClickAnTableItemShouldChangeTheValueAssoc
 ]
 
 { #category : 'tests' }
+SycRefactoringPreviewTest >> testChangingTheScopeForgetsTheWarningsOfThePreviousScope [
+
+	| command |
+	command := SycRefactoringPreviewMockCommand new.
+	sycRefactoringPreview := MockSycRefactoringPreviewPresenter for: command scopes: {
+			                         (SycMockScope content: { 'banane' }).
+			                         (SycMockScope content: { 'welsh' }) }.
+	sycRefactoringPreview scopeDropList selectIndex: 2.
+	self assert: command asRefactorings first model warnings size equals: 1
+]
+
+{ #category : 'tests' }
 SycRefactoringPreviewTest >> testDropListChangeShouldChangeTableItems [
 	self initializeForInitializeTest.
 	sycRefactoringPreview scopeDropList selectIndex: 2.

@@ -110,6 +110,7 @@ RBRemoveDirectAccessToVariableTransformationTest >> testRefactoring [
 	changedPackages := IdentityDictionary new.
 	removedClasses := Set new.
 	removedPackages := Set new.
+	warnings := OrderedCollection new.
 	implementorsCache := IdentityDictionary new.
 	sendersCache := IdentityDictionary new')
 ]
