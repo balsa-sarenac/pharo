@@ -234,9 +234,12 @@ ReAbstractTransformation >> eagerlyCheckApplicabilityPreconditions [
 { #category : 'transforming' }
 ReAbstractTransformation >> execute [
 	"Check precondition, execute the transformation that produces changes and finally execute the changes. This method is part of the scripting API. It should not be called from the driver.
-	Warnings are signaled once, all together, when the changes are ready and before any of them is applied."
+	Warnings are signaled once, all together, when the changes are ready and before any of them is applied.
+	The problem behind a warning can also make a later step fail: then signal the warnings before the error, because they explain it."
 	
-	self generateChanges.
+	[ self generateChanges ] on: Error do: [ :error |
+		self signalWarnings.
+		error pass ].
 	self signalWarnings.
 	self performChanges
 ]

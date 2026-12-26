@@ -43,7 +43,9 @@ RBTemporaryToInstanceVariableRefactoringTest >> testFailureTemporaryVariableRead
 { #category : 'tests' }
 RBTemporaryToInstanceVariableRefactoringTest >> testTemporaryVariableUsedInSingleMethod [
 
-	| class |
+	| class refactoring |
 	class := model classNamed: #Foo1.
-	self shouldntWarn: (ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod2 variable: 'temp')
+	refactoring := ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod2 variable: 'temp'.
+	refactoring generateChanges.
+	self assertEmpty: refactoring model warnings
 ]

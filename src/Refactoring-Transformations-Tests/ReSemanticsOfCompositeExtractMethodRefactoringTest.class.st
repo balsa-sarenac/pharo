@@ -330,8 +330,7 @@ fromSource: 'm: arg
 		self calculateOn: arg'
 withNewSelector: #extractedMethod:.
 
-	transformation generateChanges.
-	self denyEmpty: transformation model warnings
+	self shouldWarn: transformation
 ]
 
 { #category : 'tests - failures' }
@@ -345,8 +344,7 @@ fromSource: 'm: arg
 		self calculateOn: arg'
 withNewSelector: #extractedMethod:.
 
-	transformation generateChanges.
-	self denyEmpty: transformation model warnings
+	self shouldWarn: transformation
 ]
 
 { #category : 'tests' }

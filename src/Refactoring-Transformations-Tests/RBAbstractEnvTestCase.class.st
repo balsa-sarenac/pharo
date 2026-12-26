@@ -247,8 +247,11 @@ RBAbstractEnvTestCase >> shouldFail: aRefactoring [
 
 { #category : 'actions' }
 RBAbstractEnvTestCase >> shouldWarn: aRefactoring [
+	"Do not create the changes: the problem behind the warning can make that fail"
 
-	aRefactoring generateChanges.
+	aRefactoring
+		prepareForExecution;
+		checkPreconditions.
 	self denyEmpty: aRefactoring model warnings
 ]
 

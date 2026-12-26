@@ -67,6 +67,26 @@ RBMoveMethodToClassSideRefactoringTest >> testExecuteSignalsAllWarningsOnceBefor
 	self assert: (RBClassDataForRefactoringTest includesSelector: #caller)
 ]
 
+{ #category : 'tests - warnings' }
+RBMoveMethodToClassSideRefactoringTest >> testExecuteSignalsWarningsBeforeTheErrorOfALaterStep [
+
+	| composite signaled |
+	composite := ReCompositeRefactoring new
+		             model: model;
+		             refactorings: {
+				             self conflictingMoves first.
+				             (RBRemoveMethodTransformation model: model selector: #thisMethodDoesNotExist from: RBClassDataForRefactoringTest name) };
+		             yourself.
+	signaled := OrderedCollection new.
+	self
+		should: [
+			[ composite execute ] on: RBRefactoringWarning do: [ :warning |
+				signaled add: warning.
+				warning resume ] ]
+		raise: RBRefactoringError.
+	self assert: signaled size equals: 1
+]
+
 { #category : 'tests' }
 RBMoveMethodToClassSideRefactoringTest >> testFailureCompositeMoveDetectsExistingMethodUpFront [
 	"Moving m1 and m2 together, with m2 already on the class side: the conflict can be asked for before any change"
