@@ -36,9 +36,8 @@ RBRefactoringWarning class >> signalFor: failingConditions [
 
 { #category : 'signalling' }
 RBRefactoringWarning class >> signalAll: warnings [
-	"Signal only one warning that reports all warnings, if there are any"
+	"Signal only one warning that reports all warnings"
 
-	warnings ifEmpty: [ ^ self ].
 	^ self new signal: (self textOf: warnings)
 ]
 

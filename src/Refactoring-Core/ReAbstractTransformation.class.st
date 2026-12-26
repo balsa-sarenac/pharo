@@ -230,7 +230,7 @@ ReAbstractTransformation >> execute [
 	The warnings of all the steps are signaled once, before any change is applied."
 	
 	self model collectWarningsDuring: [ self generateChanges ].
-	RBRefactoringWarning signalAll: self model warnings.
+	self model warnings ifNotEmpty: [ :warnings | RBRefactoringWarning signalAll: warnings ].
 	self performChanges
 ]
 
