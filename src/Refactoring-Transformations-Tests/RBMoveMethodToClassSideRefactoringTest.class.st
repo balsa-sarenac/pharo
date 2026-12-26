@@ -7,8 +7,8 @@ Class {
 }
 
 { #category : 'tests' }
-RBMoveMethodToClassSideRefactoringTest >> testFailureCompositeMoveDetectsExistingMethodUpFront [
-	"Moving m1 and m2 together, with m2 already on the class side: the conflict is found before any change and nothing is moved, not even m1"
+RBMoveMethodToClassSideRefactoringTest >> testCompositeMoveWarnsOnceAboutExistingMethod [
+	"Moving m1 and m2 together, with m2 already on the class side: only the step that moves m2 warns, and collecting its warning does not stop the composite"
 
 	| composite metaclass |
 	metaclass := model classNamed: RBClassDataForRefactoringTest name , ' class'.
@@ -18,9 +18,24 @@ RBMoveMethodToClassSideRefactoringTest >> testFailureCompositeMoveDetectsExistin
 		refactorings: ({ RBClassDataForRefactoringTest >> #caller. RBClassDataForRefactoringTest >> #threeElementPoint } collect: [ :m |
 			ReMoveMethodToClassSideRefactoring model: model method: m class: m origin ]).
 	self assert: composite failedBreakingChangePreconditions size equals: 1.
-	self should: [ composite generateChanges ] raise: RBRefactoringWarning.
-	self deny: (metaclass directlyDefinesMethod: #caller).
-	self assert: ((model classNamed: RBClassDataForRefactoringTest name) directlyDefinesMethod: #caller)
+	model collectWarningsDuring: [ composite generateChanges ].
+	self assert: model warnings size equals: 1.
+	self assert: (metaclass directlyDefinesMethod: #caller)
+]
+
+{ #category : 'tests' }
+RBMoveMethodToClassSideRefactoringTest >> testExecuteStopsAtTheWarningBeforeApplyingAnything [
+	"The changes are ready in the model when the warning is signaled, but the system is not changed yet"
+
+	| refactoring |
+	(model classNamed: RBClassDataForRefactoringTest name , ' class') compile: 'threeElementPoint ^ self new' classified: { #example }.
+	refactoring := ReMoveMethodToClassSideRefactoring
+		               model: model
+		               method: RBClassDataForRefactoringTest >> #threeElementPoint
+		               class: RBClassDataForRefactoringTest.
+	self should: [ refactoring execute ] raise: RBRefactoringWarning.
+	self assert: model warnings size equals: 1.
+	self assert: (RBClassDataForRefactoringTest includesSelector: #threeElementPoint)
 ]
 
 { #category : 'tests - failures' }

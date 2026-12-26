@@ -59,6 +59,7 @@ SycRefactoringPreviewPresenter class >> title [
 { #category : 'controlling' }
 SycRefactoringPreviewPresenter >> accept [
 	self okToChange ifFalse: [ ^ self ].
+	self confirmWarnings ifFalse: [ ^ self ].
 	
 	[ ReChangeManager instance
 			performChanges: self pickedChanges ] asJob
@@ -126,6 +127,14 @@ SycRefactoringPreviewPresenter >> command: aCommand [
 	command := aCommand
 ]
 
+{ #category : 'controlling' }
+SycRefactoringPreviewPresenter >> confirmWarnings [
+
+	| warnings |
+	warnings := changes flatCollect: [ :each | each model warnings ].
+	^ warnings isEmpty or: [ self application confirm: (RBRefactoringWarning textOf: warnings) ]
+]
+
 { #category : 'initialization' }
 SycRefactoringPreviewPresenter >> connectPresenters [
 
@@ -170,7 +179,7 @@ SycRefactoringPreviewPresenter >> generateChanges [
 	rbEnvironment := self activeRBEnvironment.
 	changes do: [ :each |
 		each model environment: rbEnvironment.
-		each generateChanges ]
+		each model collectWarningsDuring: [ each generateChanges ] ]
 ]
 
 { #category : 'initialization' }

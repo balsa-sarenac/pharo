@@ -76,6 +76,13 @@ ReRemoveMethodsRefactoring >> breakingChangePreconditions [
 ]
 
 { #category : 'preconditions' }
+ReRemoveMethodsRefactoring >> checkBreakingChangePreconditions [
+	"I do not check my refactorings one by one when I run them, so I check now"
+
+	self failedBreakingChangePreconditions ifNotEmpty: [ :failed | RBRefactoringWarning signalFor: failed ]
+]
+
+{ #category : 'preconditions' }
 ReRemoveMethodsRefactoring >> checkSuperMethods [
 	
 	refactorings do: [ :ref | ref checkSuperMethods ]

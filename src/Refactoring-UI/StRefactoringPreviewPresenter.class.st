@@ -112,7 +112,7 @@ StRefactoringPreviewPresenter >> defaultKeyboardFocus [
 { #category : 'layout' }
 StRefactoringPreviewPresenter >> defaultLayout [
 
-    | scopesLayout |
+    | scopesLayout layout |
 
     scopesLayout := SpBoxLayout newLeftToRight
         vAlignCenter;
@@ -121,8 +121,11 @@ StRefactoringPreviewPresenter >> defaultLayout [
         add: scopeDropList;
         yourself.
 
-    ^ SpBoxLayout newTopToBottom
+    layout := SpBoxLayout newTopToBottom
         spacing: 5;
+        yourself.
+    self warningsText ifNotEmpty: [ :text | layout add: (self newLabel label: text) expand: false ].
+    ^ layout
         add: scopesLayout expand: false;
         add: table;
         add: diffPresenter;
@@ -299,4 +302,10 @@ StRefactoringPreviewPresenter >> updateTablePresenter [
 StRefactoringPreviewPresenter >> windowTitle [ 
 	
 	^ 'Refactoring changes'
+]
+
+{ #category : 'accessing' }
+StRefactoringPreviewPresenter >> warningsText [
+
+	^ refactoring ifNil: [ '' ] ifNotNil: [ RBRefactoringWarning textOf: refactoring model warnings ]
 ]

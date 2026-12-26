@@ -461,7 +461,8 @@ StRenameTempOrArgPreviewPresenter >> updateName [
 			self buildLeftSideDiff .
 			buttonOk disable ]
 		ifTrue: [
-			compositeChange := driver refactoring generateChanges.
+			"the behavior panel already shows the warning"
+			compositeChange := driver refactoring model collectWarningsDuring: [ driver refactoring generateChanges ].
 			changes := compositeChange changesToDisplayIn: self .
 			buttonOk enable ].
 		
