@@ -16,6 +16,13 @@ SycMockRBRefactoring >> changesToDisplayIn: aBrowser [
 	^ aBrowser scopeDropList selectedItem content
 ]
 
+{ #category : 'warnings' }
+SycMockRBRefactoring >> collectWarningsDuring: aBlock [
+	"I am my own model"
+
+	^ aBlock value
+]
+
 { #category : 'accessing' }
 SycMockRBRefactoring >> environment [
 	^ environment
@@ -40,4 +47,9 @@ SycMockRBRefactoring >> model [
 { #category : 'accessing' }
 SycMockRBRefactoring >> model: aRBNamespace [
 	^ self
+]
+
+{ #category : 'warnings' }
+SycMockRBRefactoring >> warnings [
+	^ #(  )
 ]
