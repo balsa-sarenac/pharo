@@ -14,9 +14,7 @@ RBPushDownMethodRefactoringTest >> testFailurePushDownMethodOnNonAbstractClass [
 		               pushDown: #( #isArray )
 		               from: 'Array'.
 
-	self
-		should: [ refactoring generateChanges ]
-		raise: RBRefactoringWarning
+	self shouldWarn: refactoring
 ]
 
 { #category : 'tests - failures' }
@@ -45,5 +43,5 @@ RBPushDownMethodRefactoringTest >> testFailurePushDownMethodSubclassesReferToSel
 	refactoring := RePushDownMethodRefactoring model: model pushDown: #( #yourself ) from: 'Superclass'.
 
 
-	self should: [ refactoring generateChanges ] raise: RBRefactoringWarning
+	self shouldWarn: refactoring
 ]

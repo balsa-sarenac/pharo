@@ -48,3 +48,24 @@ ReConvertTemporaryToInstanceVariableDriverTest >> testConvertTempSuccessfully [
 	self assert: driver refactoring changes changes size equals: 2.
 	
 ]
+
+{ #category : 'tests' }
+ReConvertTemporaryToInstanceVariableDriverTest >> testWarningsOfTheStepsAreShownTogether [
+	"The driver shows in one dialog all the warnings that were registered while the changes were created"
+
+	| driver application |
+	application := StApplicationForRefactorDriverMock new.
+	driver := ReConvertTemporaryToInstanceVariableDriver new.
+	self setUpDriver: driver.
+	driver application: application.
+	driver class: self classToConvertTemporaryToInstanceVariable selector: #doAction1 variable: 'temp'.
+	driver configureRefactoring.
+	self assert: driver confirmNewWarnings.
+	self assert: application shownMessage isNil.
+
+	driver refactoring
+		refactoringWarning: 'first problem';
+		refactoringWarning: 'second problem'.
+	self deny: driver confirmNewWarnings.
+	self assert: application shownMessage equals: 'first problem' , String cr , 'second problem'
+]

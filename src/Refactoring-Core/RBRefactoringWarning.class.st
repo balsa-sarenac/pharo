@@ -30,6 +30,16 @@ RBRefactoringWarning class >> for: failingConditions [
 		yourself
 ]
 
+{ #category : 'instance creation' }
+RBRefactoringWarning class >> joining: warnings [
+	"One warning that reports all warnings, not signaled yet"
+
+	^ self new
+		failedPreconditions: (warnings flatCollect: [ :each | each failedPreconditions ifNil: [ #(  ) ] ]);
+		messageText: (String cr join: (warnings collect: [ :each | each messageText ]));
+		yourself
+]
+
 { #category : 'signalling' }
 RBRefactoringWarning class >> signal: aString with: aBlock [
 	^ self new
@@ -65,18 +75,6 @@ RBRefactoringWarning >> failedPreconditions [
 RBRefactoringWarning >> failedPreconditions: anObject [
 
 	failedPreconditions := anObject
-]
-
-{ #category : 'converting' }
-RBRefactoringWarning >> asSingleWarnings [
-	"One warning for each condition I report, or only one when I was not created from conditions.
-	The answered warnings are new: keeping them does not keep the stack I am signaled on."
-
-	failedPreconditions isEmptyOrNil ifTrue: [ ^ { self copy } ].
-	^ failedPreconditions asArray collect: [ :condition |
-		  (self class for: { condition })
-			  refactoring: refactoring;
-			  yourself ]
 ]
 
 { #category : 'notification' }

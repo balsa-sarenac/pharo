@@ -19,34 +19,57 @@ RBMoveMethodToClassSideRefactoringTest >> conflictingMoves [
 ]
 
 { #category : 'tests - warnings' }
-RBMoveMethodToClassSideRefactoringTest >> testAbandonedRefactoringKeepsNoWarning [
+RBMoveMethodToClassSideRefactoringTest >> testCompositeDoesNotWarnWhenAPreviousStepSolvesTheProblem [
 
-	self should: [ self conflictingMoves first generateChanges ] raise: RBRefactoringWarning.
+	| move |
+	move := self conflictingMoves first.
+	(ReCompositeRefactoring new
+		 model: model;
+		 refactorings: {
+				 (RBRemoveMethodTransformation model: model selector: #caller from: RBClassDataForRefactoringTest name , ' class').
+				 move };
+		 yourself) generateChanges.
 	self assertEmpty: model warnings
 ]
 
 { #category : 'tests - warnings' }
-RBMoveMethodToClassSideRefactoringTest >> testCompositeWarningsAreKeptOnceInTheModel [
-	"The composite reports both conflicts, then each move reports its own again"
+RBMoveMethodToClassSideRefactoringTest >> testCompositeRegistersOneWarningForEachFailedRefactoring [
+	"Both warnings have the same text, but they are about different refactorings"
 
-	| moves signaled |
-	moves := self conflictingMoves.
-	signaled := 0.
-	[ (ReCompositeRefactoring new
-		  model: model;
-		  refactorings: moves) generateChanges ]
-		on: RBRefactoringWarning
-		do: [ :warning |
-			signaled := signaled + 1.
-			warning resume ].
-	self assert: signaled equals: 3.
-	self assert: (model warnings collect: [ :each | each refactoring ]) asArray equals: moves.
-	self assert: (model warnings allSatisfy: [ :each | each failedPreconditions size = 1 ])
+	{ ReCompositeRefactoring. ReUpFrontPreconditionCheckingCompositeRefactoring } do: [ :compositeClass |
+		| moves composite |
+		model := self defaultNamespaceClass new.
+		moves := self conflictingMoves.
+		composite := compositeClass new
+			             model: model;
+			             refactorings: moves;
+			             yourself.
+		self shouldnt: [ composite generateChanges ] raise: RBRefactoringWarning.
+		self assert: (model warnings collect: [ :each | each refactoring ]) asArray equals: moves.
+		self assert: (model warnings collect: [ :each | each messageText ] as: Set) size equals: 1.
+		self assert: (composite breakingChangeWarnings allSatisfy: [ :each | moves includes: each refactoring ]) ]
+]
+
+{ #category : 'tests - warnings' }
+RBMoveMethodToClassSideRefactoringTest >> testExecuteSignalsAllWarningsOnceBeforeApplying [
+	"Not resuming the only warning abandons the refactoring: the system does not change"
+
+	| composite signaled |
+	composite := ReCompositeRefactoring new
+		             model: model;
+		             refactorings: self conflictingMoves;
+		             yourself.
+	signaled := OrderedCollection new.
+	[ composite execute ] on: RBRefactoringWarning do: [ :warning | signaled add: warning ].
+	self assert: signaled size equals: 1.
+	self assert: signaled first failedPreconditions size equals: 2.
+	self deny: composite changes changes isEmpty.
+	self assert: (RBClassDataForRefactoringTest includesSelector: #caller)
 ]
 
 { #category : 'tests' }
 RBMoveMethodToClassSideRefactoringTest >> testFailureCompositeMoveDetectsExistingMethodUpFront [
-	"Moving m1 and m2 together, with m2 already on the class side: the conflict is found before any change and nothing is moved, not even m1"
+	"Moving m1 and m2 together, with m2 already on the class side: the conflict can be asked for before any change"
 
 	| composite metaclass |
 	metaclass := model classNamed: RBClassDataForRefactoringTest name , ' class'.
@@ -56,7 +79,7 @@ RBMoveMethodToClassSideRefactoringTest >> testFailureCompositeMoveDetectsExistin
 		refactorings: ({ RBClassDataForRefactoringTest >> #caller. RBClassDataForRefactoringTest >> #threeElementPoint } collect: [ :m |
 			ReMoveMethodToClassSideRefactoring model: model method: m class: m origin ]).
 	self assert: composite failedBreakingChangePreconditions size equals: 1.
-	self should: [ composite generateChanges ] raise: RBRefactoringWarning.
+	self assertEmpty: model warnings.
 	self deny: (metaclass directlyDefinesMethod: #caller).
 	self assert: ((model classNamed: RBClassDataForRefactoringTest name) directlyDefinesMethod: #caller)
 ]
@@ -77,18 +100,8 @@ RBMoveMethodToClassSideRefactoringTest >> testFailureExistsMethodInClassSide [
 		compile: 'threeElementPoint ^ self new'
 		classified: { #example }.
 
-	self 
-		should: [ refactoring checkBreakingChangePreconditions ]
-		raise: RBRefactoringWarning
-]
-
-{ #category : 'tests - warnings' }
-RBMoveMethodToClassSideRefactoringTest >> testIndependentRefactoringsKeepTheirWarningsInTheSharedModel [
-
-	| moves |
-	moves := self conflictingMoves.
-	moves do: [ :each | self proceedThroughWarning: [ each generateChanges ] ].
-	self assert: (model warnings collect: [ :each | each refactoring ]) asArray equals: moves
+	refactoring checkBreakingChangePreconditions.
+	self assert: model warnings size equals: 1
 ]
 
 { #category : 'tests - failures' }
@@ -103,23 +116,4 @@ RBMoveMethodToClassSideRefactoringTest >> testMoveMethodToClassSideIsOk [
 	self assert: changes size equals: 3
 	
 
-]
-
-{ #category : 'tests - warnings' }
-RBMoveMethodToClassSideRefactoringTest >> testUpFrontCompositeWarningsNameTheRefactoringThatFailed [
-
-	| moves signaled |
-	moves := self conflictingMoves.
-	signaled := OrderedCollection new.
-	[ (ReUpFrontPreconditionCheckingCompositeRefactoring new
-		  model: model;
-		  refactorings: moves) generateChanges ]
-		on: RBRefactoringWarning
-		do: [ :warning |
-			signaled add: warning.
-			warning resume ].
-	self assert: signaled size equals: 1.
-	self assert: signaled first failedPreconditions size equals: 2.
-	self assert: (model warnings collect: [ :each | each refactoring ]) asArray equals: moves.
-	self assert: (model warnings collect: [ :each | each messageText ]) asSet size equals: 1
 ]

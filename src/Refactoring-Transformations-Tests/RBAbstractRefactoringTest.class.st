@@ -180,9 +180,9 @@ RBAbstractRefactoringTest >> setupVariableTypesFor: aRefactoring toReturn: anObj
 
 { #category : 'actions' }
 RBAbstractRefactoringTest >> shouldntWarn: aRefactoring [
-	self
-		shouldnt: [ self executeRefactoring: aRefactoring ]
-		raise: RBRefactoringWarning
+
+	self executeRefactoring: aRefactoring.
+	self assertEmpty: aRefactoring model warnings
 ]
 
 { #category : 'tests' }

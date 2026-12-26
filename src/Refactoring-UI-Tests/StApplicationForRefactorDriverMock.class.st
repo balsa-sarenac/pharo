@@ -1,7 +1,7 @@
 "
 A mock application used by refactoring driver tests.
 
-It records the last message received through #inform: so tests can assert the feedback reported to the user without opening any dialog. It is installed on a driver through the #application: hook.
+It records the last message received through #inform: or #confirm: so tests can assert the feedback reported to the user without opening any dialog. It is installed on a driver through the #application: hook.
 "
 Class {
 	#name : 'StApplicationForRefactorDriverMock',
@@ -12,6 +12,14 @@ Class {
 	#category : 'Refactoring-UI-Tests',
 	#package : 'Refactoring-UI-Tests'
 }
+
+{ #category : 'interaction' }
+StApplicationForRefactorDriverMock >> confirm: aString [
+	"The user does not want to go on"
+
+	shownMessage := aString.
+	^ false
+]
 
 { #category : 'interaction' }
 StApplicationForRefactorDriverMock >> inform: aString [

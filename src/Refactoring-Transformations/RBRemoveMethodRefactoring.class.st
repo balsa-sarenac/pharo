@@ -40,76 +40,17 @@ RBRemoveMethodRefactoring >> applicabilityPreconditions [
 RBRemoveMethodRefactoring >> breakingChangePreconditions [
 
 	^ {
-		  (RBCondition withBlock: [ self checkSuperMethods ]).
+		  self preconditionSuperMethods.
 		  (RBCondition
 			   withBlock: [ self senders isEmpty ]
 			   errorString: 'Method has senders, proceeding will cause existing message sends to signal DNU') }
 ]
 
 { #category : 'preconditions' }
-RBRemoveMethodRefactoring >> checkBrowseAllOccurrences: anCollectionOfOccurrences [
-
-	| methods callers |
-	methods := anCollectionOfOccurrences collect: [ :c | c key ] as: Set.
-	callers := anCollectionOfOccurrences collect: [ :v | v value ].
-	methods size = 1
-		ifTrue: [
-				self refactoringWarning: ('Possible call to <2s> in <1p> methods.<n>Browse references?'
-						 expandMacrosWith: anCollectionOfOccurrences size
-						 with: methods anyOne) ]
-		ifFalse: [
-				self refactoringWarning:
-					('Possible call to the <2p> selectors in <1p> methods.<n>Browse references?'
-						 expandMacrosWith: callers size
-						 with: methods size) ]
-]
-
-{ #category : 'preconditions' }
-RBRemoveMethodRefactoring >> checkBrowseOccurrenceOf: aSelector in: aRBMethod [
-
-	self refactoringWarning:
-		('Possible call to <2s> in <1p><n>Browse references?' expandMacrosWith: aRBMethod modelClass with: aSelector)
-]
-
-{ #category : 'preconditions' }
-RBRemoveMethodRefactoring >> checkBrowseOccurrences: anCollectionOfOccurrences [
-	^ anCollectionOfOccurrences size = 1
-		ifTrue: [ self checkBrowseOccurrenceOf: anCollectionOfOccurrences first key in: anCollectionOfOccurrences first value ]
-		ifFalse: [ self checkBrowseAllOccurrences: anCollectionOfOccurrences ]
-]
-
-{ #category : 'preconditions' }
-RBRemoveMethodRefactoring >> checkReferencesToAnyOf: aSelector [
-
-	| occurrences |
-	occurrences := self sendersOf: aSelector.
-	occurrences ifEmpty: [ ^ self ].
-	^ self checkBrowseOccurrences: occurrences
-]
-
-{ #category : 'preconditions' }
-RBRemoveMethodRefactoring >> checkReferencesToSuperSendsToAnyOf: superMessages [
-	[superMessages isEmpty] whileFalse:
-			[self
-				refactoringWarning: ('Although <1s> is equivalent to a superclass method,<n>it contains a super send so it might modify behavior.<n>Proceed anyway?'
-						expandMacrosWith: superMessages first).
-			superMessages remove: superMessages first]
-]
-
-{ #category : 'preconditions' }
 RBRemoveMethodRefactoring >> checkSuperMethods [
+	"Register a warning if removing a method that only does a super send can change the behavior"
 
-
-	(self justSendsSuper: selector) ifFalse: [ ^ true ].
-	
-	(self superclassEquivalentlyDefines: selector)
-		ifTrue:
-			[(class parseTreeForSelector: selector) superMessages ifNotEmpty:
-					[self checkReferencesToSuperSendsToAnyOf: selector]]
-
-		ifFalse: [self checkReferencesToAnyOf: selector].
-
-	^ true
+	self superMethodsWarning ifNotNil: [ :message | self refactoringWarning: message ]
 ]
 
 { #category : 'preconditions' }
@@ -142,6 +83,21 @@ RBRemoveMethodRefactoring >> justSendsSuper: aSelector [
 RBRemoveMethodRefactoring >> preconditions [
 
 	^ self applicabilityPreconditions & self breakingChangePreconditions 
+]
+
+{ #category : 'preconditions' }
+RBRemoveMethodRefactoring >> preconditionSuperMethods [
+
+	| condition |
+	condition := RBCondition new.
+	^ condition
+		  withBlock: [
+			  | message |
+			  message := self superMethodsWarning.
+			  "errorMacro expands macros again, so a < of a selector has to be escaped"
+			  message ifNotNil: [ condition errorMacro: (message copyReplaceAll: '<' with: '%<') ].
+			  message isNil ];
+		  yourself
 ]
 
 { #category : 'transforming' }
@@ -212,4 +168,24 @@ RBRemoveMethodRefactoring >> superclassEquivalentlyDefines: aSelector [
 	( superTree isNil or: [ myTree isNil ] )
 		ifTrue: [ ^ false ].
 	^ superTree equalTo: myTree exceptForVariables: #()
+]
+
+{ #category : 'preconditions' }
+RBRemoveMethodRefactoring >> superMethodsWarning [
+	"Answer why removing a method that only does a super send can change the behavior, or nil if there is no problem"
+
+	| occurrences callers |
+	(self justSendsSuper: selector) ifFalse: [ ^ nil ].
+
+	(self superclassEquivalentlyDefines: selector) ifTrue: [
+		(class parseTreeForSelector: selector) superMessages ifEmpty: [ ^ nil ].
+		^ 'Although <1s> is equivalent to a superclass method,<n>it contains a super send so it might modify behavior.<n>Proceed anyway?'
+			  expandMacrosWith: selector ].
+
+	occurrences := self sendersOf: selector.
+	occurrences ifEmpty: [ ^ nil ].
+	callers := occurrences collect: [ :each | each value ].
+	^ callers size = 1
+		  ifTrue: [ 'Possible call to <2s> in <1p><n>Browse references?' expandMacrosWith: callers first modelClass with: selector ]
+		  ifFalse: [ 'Possible call to <2s> in <1p> methods.<n>Browse references?' expandMacrosWith: callers size with: selector ]
 ]

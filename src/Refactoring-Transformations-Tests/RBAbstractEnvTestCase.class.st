@@ -247,9 +247,9 @@ RBAbstractEnvTestCase >> shouldFail: aRefactoring [
 
 { #category : 'actions' }
 RBAbstractEnvTestCase >> shouldWarn: aRefactoring [
-	self
-		should: [ aRefactoring generateChanges ]
-		raise: RBRefactoringWarning
+
+	aRefactoring generateChanges.
+	self denyEmpty: aRefactoring model warnings
 ]
 
 { #category : 'accessing' }

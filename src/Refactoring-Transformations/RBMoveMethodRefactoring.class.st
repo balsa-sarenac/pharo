@@ -270,17 +270,17 @@ RBMoveMethodRefactoring >> getNewMethodName [
 	newMethodName ifNil: [ self refactoringError: 'Did not move method' ].
 	newMethodName isValid
 		ifTrue: [ newSelector := newMethodName selector ]
-		ifFalse: [ self refactoringWarning: 'Invalid method name' ].
+		ifFalse: [ RBRefactoringWarning signal: 'Invalid method name' ].
 	parameters := newMethodName arguments.
 	( self isValidSelector: newSelector )
-		ifFalse: [ self refactoringWarning: newSelector , ' is not a valid selector name.'.
+		ifFalse: [ RBRefactoringWarning signal: newSelector , ' is not a valid selector name.'.
 			newSelector := nil
 			].
 	alreadyDefined := moveToClasses
 		detect: [ :each | each hierarchyDefinesMethod: newSelector ]
 		ifNone: [ nil ].
-	alreadyDefined ifNotNil: [ self
-				refactoringWarning:
+	alreadyDefined ifNotNil: [ RBRefactoringWarning
+				signal:
 					( '<1s> is already defined by <2p> or a super/subclass<n>Try another?'
 						expandMacrosWith: newSelector
 						with: alreadyDefined ).

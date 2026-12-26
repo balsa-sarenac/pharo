@@ -46,12 +46,10 @@ ReProtectInstanceVariableRefactoring >> getterSetterMethods [
 
 { #category : 'transforming' }
 ReProtectInstanceVariableRefactoring >> inline: aSelector [
-	self onError:
-			[self generateChangesFor: (ReInlineIntoLocalSendersRefactoring
-						model: self model
-						sendersOf: aSelector
-						in: class)]
-		do: []
+	self tryStep: (ReInlineIntoLocalSendersRefactoring
+			model: self model
+			sendersOf: aSelector
+			in: class)
 ]
 
 { #category : 'transforming' }

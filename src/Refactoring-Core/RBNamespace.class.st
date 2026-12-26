@@ -1,5 +1,5 @@
 "
-I am the model of the system that a refactoring works on: I answer the model entities (`classNamed:`, `metaclassNamed:`, `packageNamed:`, `allImplementorsOf:`, `allReferencesTo:`...) as they are after the changes made so far, and I record each change in `changes`, a `ReCompositeChange`. I also keep in `warnings` the warnings (`RBRefactoringWarning`) that the refactorings reported about those changes and that were accepted.
+I am the model of the system that a refactoring works on: I answer the model entities (`classNamed:`, `metaclassNamed:`, `packageNamed:`, `allImplementorsOf:`, `allReferencesTo:`...) as they are after the changes made so far, and I record each change in `changes`, a `ReCompositeChange`. I also keep in `warnings` the warnings (`RBRefactoringWarning`) that the refactorings registered about those changes.
 
 My scope is a browser environment (`environment`): by default all the classes of the system (`RBBrowserEnvironment new`), or a smaller one, to restrict a refactoring to some packages or classes.
 
@@ -16,7 +16,7 @@ RBNamespace exampleChangesOfAddingAMethod
 - I keep only what differs from the system: `newClasses`, `changedClasses` and `removedClasses` (and the same for packages). Other entities are created from the real ones the first time they are asked for (`createNewClassFor:`, `createNewPackageFor:`) and kept in `changedClasses`, so that a refactoring always gets the same model object for a class.
 - Queries over the system (implementors, senders) start from the environment and are corrected with the model changes; they are cached (`implementorsCache`, `sendersCache`) and `flushCaches` empties the caches.
 - A class name is resolved first in the removed classes, then the new ones, then the changed ones, and only then in the environment, so that a removed class is not found even though it still exists in the system.
-- Warnings are kept here, and not in each refactoring, so that the warnings of several refactorings on the same scope, as in a composite, are found in one place. Each one knows the `refactoring` that reported it, and is kept once even if that refactoring reports it again (`addWarning:`).
+- Warnings are kept here, and not in each refactoring, so that the warnings of several refactorings on the same scope, as in a composite, are found in one place. Each one knows the `refactoring` that registered it, and is kept once even if that refactoring checks its preconditions again (`addWarning:`). A warning is about the complete result, so registering it does not stop the refactoring: whoever applies the changes shows all the warnings together first (`ReAbstractTransformation>>#execute`, the drivers).
 - Trait methods are only partly modeled: some queries on senders and implementors are not exact for them.
 
 ## Usage
@@ -144,6 +144,12 @@ RBNamespace >> addWarning: aWarning [
 
 	(warnings anySatisfy: [ :each | each repeats: aWarning ]) ifTrue: [ ^ self ].
 	warnings add: aWarning
+]
+
+{ #category : 'warnings' }
+RBNamespace >> addWarnings: aCollection [
+
+	aCollection do: [ :each | self addWarning: each ]
 ]
 
 { #category : 'accessing' }
@@ -789,7 +795,8 @@ RBNamespace >> unmarkPackageAsRemoved: newPackageName [
 
 { #category : 'warnings' }
 RBNamespace >> warnings [
-	"The accepted warnings of all the refactorings that used me as their model, in the order they were reported."
+	"The warnings that the refactorings working on me registered about my changes, in the order they were found.
+	Nobody signals them while the changes are created: whoever applies my changes shows them first, all together."
 
 	^ warnings
 ]

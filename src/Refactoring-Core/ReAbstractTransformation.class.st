@@ -83,6 +83,13 @@ ReAbstractTransformation >> applicabilityPreconditions [
 	^ #(  )
 ]
 
+{ #category : 'preconditions' }
+ReAbstractTransformation >> breakingChangeWarnings [
+	"One warning, not registered yet, for each failed breaking change precondition. Each one knows the refactoring it is about."
+
+	^ self warningsFor: self failedBreakingChangePreconditions
+]
+
 { #category : 'private' }
 ReAbstractTransformation >> buildParametersForSelector: aSelector [
 	"(self new buildParametersForSelector: #cratpoc:freeFloc:) >>> #('param1' 'param2')"
@@ -226,9 +233,11 @@ ReAbstractTransformation >> eagerlyCheckApplicabilityPreconditions [
 
 { #category : 'transforming' }
 ReAbstractTransformation >> execute [
-	"Check precondition, execute the transformation that produces changes and finally execute the changes. This method is part of the scripting API. It should not be called from the driver."
+	"Check precondition, execute the transformation that produces changes and finally execute the changes. This method is part of the scripting API. It should not be called from the driver.
+	Warnings are signaled once, all together, when the changes are ready and before any of them is applied."
 	
 	self generateChanges.
+	self signalWarnings.
 	self performChanges
 ]
 
@@ -253,7 +262,8 @@ ReAbstractTransformation >> failedApplicabilityPreconditions [
 
 { #category : 'scripting api - executing' }
 ReAbstractTransformation >> generateChanges [
-	"Prepare, check the preconditions, perform the actual transformation (i.e., creating a list of changes that can be accessible using the changes message), and return the changes. This method should not be invoked from drivers since drivers usually check in finer grained mode the preconditions - and that this stage they already checked the preconditions."
+	"Prepare, check the preconditions, perform the actual transformation (i.e., creating a list of changes that can be accessible using the changes message), and return the changes. This method should not be invoked from drivers since drivers usually check in finer grained mode the preconditions - and that this stage they already checked the preconditions.
+	A failed applicability precondition raises an error. A failed breaking change precondition does not stop me: it is registered in the warnings of the model, for the caller to look at."
 	
 	self prepareForExecution.
 	self checkPreconditions.
@@ -397,13 +407,6 @@ ReAbstractTransformation >> privateTransform [
 	self subclassResponsibility 
 ]
 
-{ #category : 'testing' }
-ReAbstractTransformation >> recordsOwnWarnings [
-	"Whether the warnings I signal are kept in the model. See signalWarning:"
-
-	^ true
-]
-
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringError: aString [
 	^ RBRefactoringError signal: aString
@@ -417,17 +420,22 @@ ReAbstractTransformation >> refactoringErrorClass [
 
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringWarning: aString [
-	^ self signalWarning: (RBRefactoringWarning new
-			   messageText: aString;
-			   yourself)
+	"Register a warning in the model and go on. See RBNamespace>>#warnings"
+
+	self model addWarning: (RBRefactoringWarning new
+			 refactoring: self;
+			 messageText: aString;
+			 yourself)
 ]
 
 { #category : 'exceptions' }
 ReAbstractTransformation >> refactoringWarning: aString with: aBlock [
-	^ self signalWarning: (RBRefactoringWarning new
-			   actionBlock: aBlock;
-			   messageText: aString;
-			   yourself)
+
+	self model addWarning: (RBRefactoringWarning new
+			 refactoring: self;
+			 actionBlock: aBlock;
+			 messageText: aString;
+			 yourself)
 ]
 
 { #category : 'requests' }
@@ -497,32 +505,16 @@ ReAbstractTransformation >> shouldOverride: aSelector in: aClass [
 		value: aSelector
 ]
 
+{ #category : 'exceptions' }
+ReAbstractTransformation >> signalWarnings [
+	"Signal all the warnings registered in the model as only one, so that the user decides once about the complete result"
+
+	self model warnings ifNotEmpty: [ :warnings | (RBRefactoringWarning joining: warnings) signal ]
+]
+
 { #category : 'condition definitions' }
 ReAbstractTransformation >> trueCondition [
 	^ RBCondition true
-]
-
-{ #category : 'exceptions' }
-ReAbstractTransformation >> signalWarning: aWarning [
-	"Signal aWarning and, if the refactoring goes on, keep it in the model as my own."
-
-	aWarning refactoring: self.
-	^ self signalWarning: aWarning keeping: aWarning asSingleWarnings
-]
-
-{ #category : 'exceptions' }
-ReAbstractTransformation >> signalWarning: aWarning keeping: singleWarnings [
-	"Signal aWarning and, if the refactoring goes on, keep singleWarnings in the model, next to the changes they are about.
-	Refactorings that share a model collect their warnings in the same place.
-	singleWarnings are built before signaling, because their messages describe the model as it is now.
-	When a handler abandons the refactoring we do not return from the signal, so nothing is kept."
-
-	| answer |
-	aWarning refactoring: self.
-	answer := aWarning signal.
-	singleWarnings do: [ :each |
-		each refactoring recordsOwnWarnings ifTrue: [ self model addWarning: each ] ].
-	^ answer
 ]
 
 { #category : 'private' }
@@ -538,4 +530,14 @@ ReAbstractTransformation >> uniqueMethodNameFor: anInteger [
 	(Symbol findInterned: name) isNotNil]
 			whileTrue: [index := index + 1].
 	^name asSymbol
+]
+
+{ #category : 'exceptions' }
+ReAbstractTransformation >> warningsFor: failedConditions [
+	"One warning, not registered yet, for each condition"
+
+	^ failedConditions asArray collect: [ :condition |
+		  (RBRefactoringWarning for: { condition })
+			  refactoring: self;
+			  yourself ]
 ]

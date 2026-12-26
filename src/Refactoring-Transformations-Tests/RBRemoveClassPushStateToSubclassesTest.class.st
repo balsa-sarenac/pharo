@@ -42,7 +42,5 @@ RBRemoveClassPushStateToSubclassesTest >> testShouldWarnWhenRemovingClassWithRef
 	
 	refactoring := ReRemoveClassPushingStateToSubclassesRefactoring model: model classNames: { #RBBasicLintRuleTestData }.
 	"self class refers to RBBasicLintRuleTestData"
-	self
-		should: [ refactoring generateChanges ]
-		raise: RBRefactoringWarning
+	self shouldWarn: refactoring
 ]

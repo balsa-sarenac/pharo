@@ -59,6 +59,7 @@ SycRefactoringPreviewPresenter class >> title [
 { #category : 'controlling' }
 SycRefactoringPreviewPresenter >> accept [
 	self okToChange ifFalse: [ ^ self ].
+	self confirmWarnings ifFalse: [ ^ self ].
 	
 	[ ReChangeManager instance
 			performChanges: self pickedChanges ] asJob
@@ -124,6 +125,16 @@ SycRefactoringPreviewPresenter >> columns [
 { #category : 'accessing' }
 SycRefactoringPreviewPresenter >> command: aCommand [
 	command := aCommand
+]
+
+{ #category : 'controlling' }
+SycRefactoringPreviewPresenter >> confirmWarnings [
+	"Show all the warnings that the refactorings registered while creating the changes, and answer whether to apply the changes"
+
+	| warnings |
+	warnings := (changes collect: [ :each | each model ] as: IdentitySet) flatCollect: [ :model | model warnings ] as: OrderedCollection.
+	warnings ifEmpty: [ ^ true ].
+	^ self application confirm: (RBRefactoringWarning joining: warnings) messageText
 ]
 
 { #category : 'initialization' }

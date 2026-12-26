@@ -38,25 +38,10 @@ ReRefactoring class >> isAbstract [
 	^ self == ReRefactoring
 ]
 
-{ #category : 'accessing signal' }
-ReRefactoring class >> preconditionSignal [
-	^ RBRefactoringError , RBRefactoringWarning
-]
-
 { #category : 'preconditions' }
 ReRefactoring >> breakingChangePreconditions [
 
 	^ #(  )
-]
-
-{ #category : 'preconditions' }
-ReRefactoring >> breakingChangeWarnings [
-	"One warning, not signaled, for each failed breaking change precondition. Each one knows the refactoring it is about."
-
-	^ self failedBreakingChangePreconditions asArray collect: [ :condition |
-		  (RBRefactoringWarning for: { condition })
-			  refactoring: self;
-			  yourself ]
 ]
 
 { #category : 'testing' }
@@ -68,15 +53,9 @@ ReRefactoring >> canReferenceVariable: aString in: aClass [
 
 { #category : 'scripting api - conditions' }
 ReRefactoring >> checkBreakingChangePreconditions [
-	"Check a preconditions and raise an error on violations. This method is part of the scripting API since it raises an error."
+	"Register a warning in the model for each failed precondition, and go on. This method is part of the scripting API: look at the warnings of the model before applying the changes."
 
-	| warnings |
-	warnings := self breakingChangeWarnings.
-	warnings ifEmpty: [ ^ self ].
-
-	self
-		signalWarning: (RBRefactoringWarning for: (warnings flatCollect: [ :each | each failedPreconditions ]))
-		keeping: warnings
+	self model addWarnings: self breakingChangeWarnings
 ]
 
 { #category : 'private' }
@@ -134,15 +113,6 @@ ReRefactoring >> failedBreakingChangePreconditions [
 	^ self breakingChangePreconditions reject: [ :cond | cond check ]
 ]
 
-{ #category : 'private' }
-ReRefactoring >> onError: aBlock do: errorBlock [
-	^aBlock on: self class preconditionSignal
-		do:
-			[:ex |
-			errorBlock cull: ex.
-			ex return: nil]
-]
-
 { #category : 'removing' }
 ReRefactoring >> removeReturnsOf: parseTree [
 	| rewriter |
@@ -163,6 +133,23 @@ ReRefactoring >> safeVariableNameFor: aClass temporaries: allTempAndArgs basedOn
 			i := i + 1.
 			newString := baseString , i printString ].
 	^ newString
+]
+
+{ #category : 'private' }
+ReRefactoring >> tryStep: aRefactoring [
+	"Run aRefactoring as one of my steps, but only if all its preconditions hold: a step that would warn is skipped, and registers nothing.
+	Answer whether it was run."
+
+	aRefactoring copyOptionsFrom: self options.
+	aRefactoring model: self model.
+	^ [
+	  aRefactoring prepareForExecution.
+	  aRefactoring checkApplicabilityPreconditions.
+	  aRefactoring failedBreakingChangePreconditions isEmpty and: [
+		  aRefactoring privateTransform.
+		  true ] ]
+		  on: RBRefactoringError
+		  do: [ :error | error return: false ]
 ]
 
 { #category : 'utilities' }

@@ -71,6 +71,8 @@ RBRemoveAllSendersRefactoring >> privateTransform [
 
 { #category : 'removing' }
 RBRemoveAllSendersRefactoring >> removeMethod: aMethod of: node [
+	"Answer whether the send could be removed"
+
 	| ref |
 	ref := (RBRemoveSenderRefactoring
 		model: self model
@@ -78,7 +80,7 @@ RBRemoveAllSendersRefactoring >> removeMethod: aMethod of: node [
 		inMethod: aMethod selector
 		forClass: aMethod methodClass).
 	ref classOfTheMethodToInline: aMethod methodClass.	
-	self generateChangesFor: ref.
+	^ self tryStep: ref
 ]
 
 { #category : 'transforming' }
@@ -89,8 +91,8 @@ RBRemoveAllSendersRefactoring >> removeSelfSenders [
 		index := 1.
 		[ node := self selfSendIn: (e methodClass parseTreeForSelector: e selector). node size < index ]
 			whileFalse: [
-				self onError: [ self removeMethod: e of: (node at: index) ]
-					do: [ flag ifFalse: [ flag := true.
+				(self removeMethod: e of: (node at: index))
+					ifFalse: [ flag ifFalse: [ flag := true.
 							self refactoringWarning:
 						'There are one or more senders that cannot be removed, <n>because their result is used or have direct references to method'' name. <n>Proceed anyway? '.].
 						index := index + 1] ].

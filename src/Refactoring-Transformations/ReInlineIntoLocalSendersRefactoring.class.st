@@ -91,14 +91,12 @@ ReInlineIntoLocalSendersRefactoring >> inlineMessagesInClass: aClass andSelector
 				[| node |
 				previousCountOfMessages := messagesToInline.
 				node := self selfSendIn: (aClass parseTreeForSelector: aSelector).
-				self onError:
-						[self generateChangesFor: ((RBInlineMethodRefactoring
-									model: self model
-									inline: node sourceInterval
-									inMethod: aSelector
-									forClass: aClass) checkOverridden: false).
-						numberReplaced := numberReplaced + 1]
-					do: [ ]].
+				(self tryStep: ((RBInlineMethodRefactoring
+							model: self model
+							inline: node sourceInterval
+							inMethod: aSelector
+							forClass: aClass) checkOverridden: false; yourself))
+					ifTrue: [ numberReplaced := numberReplaced + 1 ]].
 	numberNotReplaced := numberNotReplaced + messagesToInline
 ]
 
@@ -139,12 +137,10 @@ ReInlineIntoLocalSendersRefactoring >> privateTransform [
 
 { #category : 'transforming' }
 ReInlineIntoLocalSendersRefactoring >> removeMethod [
-	self onError:
-			[self generateChangesFor: (RBRemoveMethodRefactoring
-						model: self model
-						selector: selector
-						from: class)]
-		do: []
+	self tryStep: (RBRemoveMethodRefactoring
+			model: self model
+			selector: selector
+			from: class)
 ]
 
 { #category : 'transforming' }

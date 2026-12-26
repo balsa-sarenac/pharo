@@ -76,6 +76,19 @@ ReRemoveMethodsRefactoring >> breakingChangePreconditions [
 ]
 
 { #category : 'preconditions' }
+ReRemoveMethodsRefactoring >> breakingChangeWarnings [
+	"I have my own precondition, about all the removed methods together"
+
+	^ self warningsFor: self failedBreakingChangePreconditions
+]
+
+{ #category : 'preconditions' }
+ReRemoveMethodsRefactoring >> checkBreakingChangePreconditions [
+
+	self model addWarnings: self breakingChangeWarnings
+]
+
+{ #category : 'preconditions' }
 ReRemoveMethodsRefactoring >> checkSuperMethods [
 	
 	refactorings do: [ :ref | ref checkSuperMethods ]

@@ -18,9 +18,10 @@ ReUpFrontPreconditionCheckingCompositeRefactoring >> applicabilityPreconditions 
 ]
 
 { #category : 'preconditions' }
-ReUpFrontPreconditionCheckingCompositeRefactoring >> breakingChangeWarnings [
+ReUpFrontPreconditionCheckingCompositeRefactoring >> checkBreakingChangePreconditions [
+	"I do not check the preconditions of my refactorings when I run them, so I register their warnings now"
 
-	^ refactorings flatCollect: [ :each | each breakingChangeWarnings ]
+	self model addWarnings: self breakingChangeWarnings
 ]
 
 { #category : 'transforming' }
@@ -28,13 +29,6 @@ ReUpFrontPreconditionCheckingCompositeRefactoring >> privateTransform [
 	"pay attention we are not checking preconditions of children at this level"
 	
 	refactorings do: [ :each | each privateTransform ]
-]
-
-{ #category : 'testing' }
-ReUpFrontPreconditionCheckingCompositeRefactoring >> recordsOwnWarnings [
-	"I do not check the preconditions of my refactorings when I execute them, so I record the warnings, for them and for me."
-
-	^ true
 ]
 
 { #category : 'accessing' }

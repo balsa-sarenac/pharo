@@ -12,7 +12,5 @@ RBRenameMethodRefactoringTest >> testFailureExistingSelector [
 	| refactoring |
 	refactoring := ReRenameMethodRefactoring renameMethod: #checkClass: in: RBBasicLintRuleTestData to: #runOnEnvironment: permutation: (1 to: 1).
 
-	self
-		should: [ refactoring generateChanges ]
-		raise: RBRefactoringWarning 
+	self shouldWarn: refactoring
 ]

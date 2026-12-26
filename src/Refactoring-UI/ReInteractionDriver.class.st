@@ -23,7 +23,8 @@ Class {
 		'stoppedBeforeApplyingRefactoring',
 		'selectDialogForBreakingChanges',
 		'forTesting',
-		'transformedRefactoring'
+		'transformedRefactoring',
+		'shownWarnings'
 	],
 	#classInstVars : [
 		'shouldPreviewChanges'
@@ -153,6 +154,19 @@ ReInteractionDriver >> confirm: aString [
 	^ self application confirm: aString
 ]
 
+{ #category : 'execution' }
+ReInteractionDriver >> confirmNewWarnings [
+	"The steps of my refactoring registered their warnings in the model while the changes were created.
+	Show them all together, except those that the user already accepted in the dialog for breaking changes.
+	Answer whether to go on."
+
+	| newWarnings |
+	forTesting ifTrue: [ ^ true ].
+	newWarnings := refactoring model warnings reject: [ :each | shownWarnings anySatisfy: [ :shown | shown repeats: each ] ].
+	newWarnings ifEmpty: [ ^ true ].
+	^ self confirm: (RBRefactoringWarning joining: newWarnings) messageText
+]
+
 { #category : 'private' }
 ReInteractionDriver >> defaultInformDialog [
 
@@ -274,6 +288,7 @@ ReInteractionDriver >> initialize [
 
 	super initialize.
 	forTesting := false.
+	shownWarnings := #(  ).
 	stoppedBeforeApplyingRefactoring := false "for now unused but we should soon use it. Check applyChanges"
 ]
 
@@ -298,7 +313,8 @@ ReInteractionDriver >> model: aRBBrowserEnvironment [
 { #category : 'execution' }
 ReInteractionDriver >> openPreviewWithChanges: changes [
 	| presenter |
-	
+	self confirmNewWarnings ifFalse: [ ^ self ].
+
 	presenter := (self previewPresenterClass newApplication: self application)
 		changesFrom: changes scopes: scopes;
 		refactoring: self refactoring;
@@ -361,7 +377,9 @@ ReInteractionDriver >> runRefactoring [
 		self hasFailedApplicabilityPreconditions ifTrue: [ ^ self "applicability failed" ].
 
 		self hasFailedBehaviorPreservingPreconditions
-			ifTrue: [ self handleBreakingChanges ]
+			ifTrue: [
+				shownWarnings := refactoring breakingChangeWarnings.
+				self handleBreakingChanges ]
 			ifFalse: [ self applyChanges ] ]
 		on: Error
 		do: [ :e | self inform: 'The refactoring could not be executed: ' , e messageText ]

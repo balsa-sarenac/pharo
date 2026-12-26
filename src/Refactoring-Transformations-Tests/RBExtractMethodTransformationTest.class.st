@@ -229,9 +229,7 @@ RBExtractMethodTransformationTest >> testNeedsReturn [
 		               from: #openEditor
 		               to: #foo:
 		               in: #RBDummyLintRuleTest.
-	[ refactoring generateChanges ]
-		on: RBRefactoringWarning
-		do: [ :ex | ex resume ].
+	refactoring generateChanges.
 
 	self assert: refactoring model changes changes size equals: 2.
 

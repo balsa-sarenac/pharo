@@ -29,9 +29,7 @@ RBTemporaryToInstanceVariableRefactoringTest >> testFailureOtherMethodDefinesTem
 
 	| class |
 	class := model classNamed: #Bar.
-	self
-		should: [ (ReTemporaryToInstanceVariableRefactoring class: class selector: #tempMethod variable: 'bar') generateChanges ]
-		raise: RBRefactoringWarning
+	self shouldWarn: (ReTemporaryToInstanceVariableRefactoring class: class selector: #tempMethod variable: 'bar')
 ]
 
 { #category : 'tests' }
@@ -39,9 +37,7 @@ RBTemporaryToInstanceVariableRefactoringTest >> testFailureTemporaryVariableRead
 
 	| class |
 	class := model classNamed: #Foo1.
-	self
-		should: [ (ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod3 variable: 'temp2') generateChanges ]
-		raise: RBRefactoringWarning
+	self shouldWarn: (ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod3 variable: 'temp2')
 ]
 
 { #category : 'tests' }
@@ -49,7 +45,5 @@ RBTemporaryToInstanceVariableRefactoringTest >> testTemporaryVariableUsedInSingl
 
 	| class |
 	class := model classNamed: #Foo1.
-	self
-		shouldnt: [ (ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod2 variable: 'temp') generateChanges ]
-		raise: RBRefactoringWarning
+	self shouldntWarn: (ReTemporaryToInstanceVariableRefactoring class: class selector: #someMethod2 variable: 'temp')
 ]

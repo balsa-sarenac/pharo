@@ -248,11 +248,8 @@ ReCompositeExtractMethodRefactoring >> calculateTemporaries [
 { #category : 'scripting api - conditions' }
 ReCompositeExtractMethodRefactoring >> checkPreconditions [
 
-	| failedPreconditions |
 	self eagerlyCheckApplicabilityPreconditions.
-	failedPreconditions := self breakingChangePreconditions reject: [ :cond | cond check ].
-	failedPreconditions ifEmpty: [ ^ self ].
-	self signalWarning: (RBRefactoringWarning for: failedPreconditions)
+	self model addWarnings: self breakingChangeWarnings
 ]
 
 { #category : 'instance creation' }

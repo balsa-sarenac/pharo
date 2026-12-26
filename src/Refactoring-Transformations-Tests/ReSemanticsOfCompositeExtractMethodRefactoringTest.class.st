@@ -330,8 +330,8 @@ fromSource: 'm: arg
 		self calculateOn: arg'
 withNewSelector: #extractedMethod:.
 
-	self should: [ transformation generateChanges ]
-		raise: RBRefactoringWarning
+	transformation generateChanges.
+	self denyEmpty: transformation model warnings
 ]
 
 { #category : 'tests - failures' }
@@ -345,8 +345,8 @@ fromSource: 'm: arg
 		self calculateOn: arg'
 withNewSelector: #extractedMethod:.
 
-	self should: [ transformation generateChanges ]
-		raise: RBRefactoringWarning
+	transformation generateChanges.
+	self denyEmpty: transformation model warnings
 ]
 
 { #category : 'tests' }

@@ -21,6 +21,18 @@ ReCompositeRefactoring >> breakingChangePreconditions [
 ]
 
 { #category : 'preconditions' }
+ReCompositeRefactoring >> breakingChangeWarnings [
+	"Each warning is about the one of my refactorings that failed"
+
+	^ refactorings flatCollect: [ :each | each breakingChangeWarnings ]
+]
+
+{ #category : 'preconditions' }
+ReCompositeRefactoring >> checkBreakingChangePreconditions [
+	"Nothing to do: each of my refactorings checks its preconditions when it is its turn, on the model as the previous ones left it, and registers its warnings then."
+]
+
+{ #category : 'preconditions' }
 ReCompositeRefactoring >> preconditions [
 	"Return the list of all the preconditions."
 	
@@ -42,13 +54,6 @@ ReCompositeRefactoring >> privateTransform [
 ReCompositeRefactoring >> privateTransform2 [
 
 	refactorings do: [ :each | each privateTransform ]
-]
-
-{ #category : 'testing' }
-ReCompositeRefactoring >> recordsOwnWarnings [
-	"My warnings are those of my refactorings. They check their preconditions again when I execute them, and record their own warnings then."
-
-	^ false
 ]
 
 { #category : 'accessing' }
