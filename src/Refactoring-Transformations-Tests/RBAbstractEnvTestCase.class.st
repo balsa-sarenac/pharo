@@ -247,12 +247,15 @@ RBAbstractEnvTestCase >> shouldFail: aRefactoring [
 
 { #category : 'actions' }
 RBAbstractEnvTestCase >> shouldWarn: aRefactoring [
-	"Do not create the changes: the problem behind the warning can make that fail"
+	"Do not create the changes: the problem behind the warning can make that fail.
+	The model can already hold the warnings of another refactoring, so look for a new one."
 
+	| previousSize |
+	previousSize := aRefactoring model warnings size.
 	aRefactoring
 		prepareForExecution;
 		checkPreconditions.
-	self denyEmpty: aRefactoring model warnings
+	self assert: aRefactoring model warnings size > previousSize
 ]
 
 { #category : 'accessing' }
